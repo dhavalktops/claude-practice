@@ -1,0 +1,1374 @@
+[
+  {
+    "id": "q2-d5-cs-001",
+    "domain": "context-reliability",
+    "scenario": "customer-support",
+    "taskStatement": "5.2",
+    "difficulty": "medium",
+    "question": "Your support agent resolves only 62% of cases on first contact, short of the 85% goal. Reviewing the logs, it bounces easy tickets to humans (routine warranty swaps backed by a receipt) yet tries to handle thorny cases that need manager-approved policy exceptions on its own. What is the most effective way to fix its escalation judgment?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Write explicit escalation rules into the system prompt, backed by few-shot examples showing which cases to escalate and which to resolve directly."
+      },
+      {
+        "id": "B",
+        "text": "Make the agent emit a self-rated confidence number (1-10) before replying and auto-route to a human whenever that number drops below a cutoff."
+      },
+      {
+        "id": "C",
+        "text": "Stand up a separate classifier trained on past tickets to predict escalation need before the main agent even starts."
+      },
+      {
+        "id": "D",
+        "text": "Add sentiment scoring that flags customer frustration and auto-escalates once negative sentiment passes a threshold."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "Clear escalation rules plus few-shot examples hit the real cause: fuzzy decision boundaries, and they're the proportionate first step before building infrastructure. Self-rated confidence is badly calibrated here, since the agent is already overconfident on the hard cases. A trained classifier is over-engineered before prompt tuning is even attempted, and sentiment scoring targets a different signal entirely, because frustration doesn't track case complexity.",
+    "tags": [
+      "escalation-triggers",
+      "confidence-unreliable",
+      "sentiment-unreliable",
+      "root-not-coat",
+      "exam-style"
+    ]
+  },
+  {
+    "id": "q2-d5-cs-002",
+    "domain": "context-reliability",
+    "scenario": "customer-support",
+    "taskStatement": "5.2",
+    "difficulty": "easy",
+    "question": "Midway through troubleshooting, a customer types: \"Stop. I want to speak to a human being right now.\" The agent is technically capable of completing the troubleshooting flow. What should it do?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Finish the current diagnostic step first so the human inherits a fully investigated case, then escalate."
+      },
+      {
+        "id": "B",
+        "text": "Ask two clarifying questions to confirm the customer truly cannot resolve it themselves before escalating."
+      },
+      {
+        "id": "C",
+        "text": "Run sentiment analysis to confirm the frustration is genuine, then escalate if it exceeds the threshold."
+      },
+      {
+        "id": "D",
+        "text": "Escalate to a human immediately, passing along the case context gathered so far."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "An explicit customer request for a human is a hard escalation trigger that fires immediately — the agent should not first investigate, delay, or gatekeep. Passing along gathered context is good, but the handoff must happen now. Finishing a diagnostic step first delays a clear request. Asking clarifying questions re-litigates a decision the customer already made. Sentiment analysis adds an unreliable proxy on top of an explicit, unambiguous signal.",
+    "tags": [
+      "immediate-escalation",
+      "escalation-triggers",
+      "sentiment-unreliable"
+    ]
+  },
+  {
+    "id": "q2-d5-cs-003",
+    "domain": "context-reliability",
+    "scenario": "customer-support",
+    "taskStatement": "5.2",
+    "difficulty": "medium",
+    "question": "A customer asks the agent to match a competitor's lower price. The refund/price-adjustment policy explicitly covers price drops on your OWN site but is silent on competitor matching. What is the correct behavior?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Treat the silence as permission and grant the competitor match to retain the customer."
+      },
+      {
+        "id": "B",
+        "text": "Escalate to a human, since the policy is silent on this case and the agent cannot make an authorized decision."
+      },
+      {
+        "id": "C",
+        "text": "Treat the silence as prohibition and flatly deny the request without further action."
+      },
+      {
+        "id": "D",
+        "text": "Self-rate confidence in interpreting the policy and proceed autonomously if confidence is high."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "When policy is ambiguous or silent on the specific request, the agent lacks authority to set new policy in either direction. This is a policy-gap escalation trigger. Granting the match invents a generous policy; flatly denying invents a restrictive one — both are unauthorized decisions. Self-rating confidence relies on an unreliable proxy and is irrelevant: the issue isn't the agent's certainty but its lack of authorization.",
+    "tags": [
+      "policy-gap",
+      "escalation-triggers",
+      "confidence-unreliable"
+    ]
+  },
+  {
+    "id": "q2-d5-cs-004",
+    "domain": "context-reliability",
+    "scenario": "customer-support",
+    "taskStatement": "5.2",
+    "difficulty": "medium",
+    "question": "A lookup by the customer's last name returns three different account records that all plausibly match. How should the agent proceed before taking any account action?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Select the most recently active account, as it is statistically the most likely match."
+      },
+      {
+        "id": "B",
+        "text": "Escalate to a human immediately because multiple matches always indicate a system problem."
+      },
+      {
+        "id": "C",
+        "text": "Proceed on whichever account has the open ticket, assuming that is why they contacted support."
+      },
+      {
+        "id": "D",
+        "text": "Ask the customer for an additional identifier (order number, email, or ZIP) to disambiguate the correct account."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "Multiple plausible matches should be resolved by requesting an additional identifier, not by applying a heuristic that risks acting on the wrong customer's account. Selecting by recent activity or by open ticket are guesses that could expose or alter the wrong person's data. Escalating immediately over-escalates a situation the agent can resolve by asking one disambiguating question — escalation is for cases the agent cannot handle, not routine identity confirmation.",
+    "tags": [
+      "multiple-matches",
+      "escalation-triggers"
+    ]
+  },
+  {
+    "id": "q2-d5-cs-005",
+    "domain": "context-reliability",
+    "scenario": "customer-support",
+    "taskStatement": "5.2",
+    "difficulty": "medium",
+    "question": "A customer is frustrated about a delayed shipment but the situation is fully within the agent's capability to resolve (reship + expedited tracking). Which response best calibrates escalation?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Escalate immediately because the customer is upset and negative sentiment was detected."
+      },
+      {
+        "id": "B",
+        "text": "Ignore the emotional tone and silently process the reshipment to avoid appearing to validate complaints."
+      },
+      {
+        "id": "C",
+        "text": "Ask the customer to confirm a satisfaction score before deciding whether to resolve or escalate."
+      },
+      {
+        "id": "D",
+        "text": "Acknowledge the frustration, offer the reship-and-expedite resolution, and escalate only if the customer then reiterates they want a human."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "When the issue is within capability, the agent should acknowledge the frustration and offer the resolution, escalating only if the customer reiterates the need for a human. Escalating on detected sentiment treats frustration as a trigger, but frustration alone is not — it doesn't signal the agent is incapable. Ignoring the tone is dismissive and damages trust. Requiring a satisfaction score first adds an unnecessary gate that delays an available fix.",
+    "tags": [
+      "sentiment-unreliable",
+      "escalation-triggers"
+    ]
+  },
+  {
+    "id": "q2-d5-cs-006",
+    "domain": "context-reliability",
+    "scenario": "customer-support",
+    "taskStatement": "5.1",
+    "difficulty": "medium",
+    "question": "Over a long chat the customer stated a specific dispute: \"I was charged $847.32 on March 3rd for order #44192, but the item never arrived.\" After summarization, downstream turns describe it as \"a charge dispute for an undelivered order.\" Why is this a reliability risk and what is the fix?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Progressive summarization dropped the exact amount, date, and order number; extract these into a persistent case-facts block injected each prompt outside the summarized history."
+      },
+      {
+        "id": "B",
+        "text": "It is not a risk; the vaguer summary is more token-efficient and the details can always be re-fetched."
+      },
+      {
+        "id": "C",
+        "text": "The fix is to increase the context window so summarization is never triggered."
+      },
+      {
+        "id": "D",
+        "text": "Re-run sentiment analysis to recover the customer's intent from emotional cues in the transcript."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "Progressive summarization condenses precise transactional facts ($847.32, March 3rd, #44192) into vague phrasing, which corrupts later reasoning and replies. The fix is to extract transactional facts into a persistent case-facts block injected verbatim each prompt, outside the summarized narrative. Calling it harmless understates the risk. Enlarging the window only delays the problem and is costly. Sentiment analysis cannot recover hard numbers.",
+    "tags": [
+      "progressive-summarization",
+      "case-facts-block",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d5-cs-007",
+    "domain": "context-reliability",
+    "scenario": "customer-support",
+    "taskStatement": "5.1",
+    "difficulty": "easy",
+    "question": "An order-lookup tool returns 40+ fields per order (warehouse codes, internal flags, carrier metadata), but the agent only needs status, ETA, amount, items, and tracking number. These full responses accumulate over a multi-order chat. What should the architect do?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Trim each tool result to only the 5 relevant fields before it enters the conversation history."
+      },
+      {
+        "id": "B",
+        "text": "Keep the full payloads so no potentially useful field is ever lost from context."
+      },
+      {
+        "id": "C",
+        "text": "Summarize the full payloads with the model after each call to compress them."
+      },
+      {
+        "id": "D",
+        "text": "Store the payloads in the system prompt instead of the conversation history."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "Verbose tool results consume tokens disproportionately; 40+ fields when 5 matter will crowd out important context as they accumulate. The fix is to trim tool outputs to only the relevant fields before they enter history. Keeping full payloads causes context bloat. Summarizing each call wastes a model call and risks distorting precise values. Storing payloads in the system prompt just relocates the bloat into a region sent on every turn, making it worse.",
+    "tags": [
+      "trim-tool-output"
+    ]
+  },
+  {
+    "id": "q2-d5-cs-008",
+    "domain": "context-reliability",
+    "scenario": "customer-support",
+    "taskStatement": "5.2",
+    "difficulty": "hard",
+    "question": "A team proposes routing tickets to humans whenever the agent's self-reported confidence is below 7/10. In pilot, the agent confidently mishandles policy-exception cases while flagging easy ones as uncertain. What is the best assessment?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Raise the threshold to 9/10 so more cases route to humans and accuracy improves."
+      },
+      {
+        "id": "B",
+        "text": "Self-reported confidence is an unreliable proxy for complexity; replace it with explicit, rule-based escalation triggers tied to policy exceptions and explicit human requests."
+      },
+      {
+        "id": "C",
+        "text": "Keep the confidence gate but add sentiment analysis as a second signal for redundancy."
+      },
+      {
+        "id": "D",
+        "text": "Train the agent to output calibrated confidence by adding more examples of confidence scoring."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "The pilot demonstrates the core failure: LLM self-reported confidence is poorly calibrated and inversely wrong here — confident on hard cases, uncertain on easy ones. Tuning a broken signal or stacking another unreliable proxy on top won't fix it. The right approach is rule-based triggers tied to objective conditions (policy exceptions, explicit human requests, inability to progress). Adding scoring examples still relies on the model self-assessing, which is the root problem.",
+    "tags": [
+      "confidence-unreliable",
+      "escalation-triggers",
+      "sentiment-unreliable",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d5-cs-009",
+    "domain": "context-reliability",
+    "scenario": "customer-support",
+    "taskStatement": "5.1",
+    "difficulty": "hard",
+    "question": "A complex case aggregates findings from billing, shipping, and fraud-check tools into one long prompt. The agent reliably cites the first (billing) and last (fraud) findings but keeps omitting the shipping finding placed in the middle. What is happening and how should the input be structured?",
+    "options": [
+      {
+        "id": "A",
+        "text": "The model ran out of tokens; shorten the fraud section so shipping fits."
+      },
+      {
+        "id": "B",
+        "text": "The shipping tool returned malformed data; re-call it until it parses."
+      },
+      {
+        "id": "C",
+        "text": "Lost-in-the-middle: models reliably use the beginning and end of long inputs; place a key-findings summary with explicit section headers at the BEGINNING."
+      },
+      {
+        "id": "D",
+        "text": "Randomly shuffle the three sections on each turn to average out positional bias."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "This is the lost-in-the-middle effect: models attend most reliably to the beginning and end of long inputs and may omit middle content. The fix is positional — surface a key-findings summary with explicit section headers at the beginning so critical facts occupy a high-attention position. A token-limit diagnosis is wrong here. Assuming malformed data is unsupported. Random shuffling is non-deterministic and doesn't fix the structural cause.",
+    "tags": [
+      "lost-in-the-middle",
+      "position-aware-ordering",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d5-cs-010",
+    "domain": "context-reliability",
+    "scenario": "customer-support",
+    "taskStatement": "5.1",
+    "difficulty": "easy",
+    "question": "The architect wants to ensure the exact refund amount, original order number, and promised resolution date survive intact across a very long, summarized conversation. Which mechanism is most appropriate?",
+    "options": [
+      {
+        "id": "A",
+        "text": "A note in the summary saying 'see earlier messages for exact figures.'"
+      },
+      {
+        "id": "B",
+        "text": "Relying on the model to remember the figures since they were stated clearly once."
+      },
+      {
+        "id": "C",
+        "text": "A persistent case-facts block (amount, order number, date, status) re-injected each prompt, kept outside the summarized history."
+      },
+      {
+        "id": "D",
+        "text": "Lowering the temperature so the model reproduces the figures more deterministically."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "Hard transactional facts should live in a structured case-facts block re-injected every prompt and excluded from summarization, so they cannot be condensed into vagueness. A pointer to 'earlier messages' points at content that may already be summarized away. Relying on the model to remember is exactly the failure mode — summarization erodes one-time statements. Temperature affects output randomness, not whether the facts remain present in context.",
+    "tags": [
+      "case-facts-block",
+      "progressive-summarization"
+    ]
+  },
+  {
+    "id": "q2-d5-cs-011",
+    "domain": "context-reliability",
+    "scenario": "customer-support",
+    "taskStatement": "5.2",
+    "difficulty": "medium",
+    "question": "A reviewer claims any case the agent labels \"complex\" should be auto-escalated. Audit shows many \"complex\" cases were routine multi-step orders the agent handled correctly, while genuine policy-exception cases were not labeled complex. What is the soundest escalation policy?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Escalate on the agent's 'complex' label, since complexity is the clearest signal of risk."
+      },
+      {
+        "id": "B",
+        "text": "Escalate whenever a case requires more than three tool calls."
+      },
+      {
+        "id": "C",
+        "text": "Escalate on objective triggers — explicit human request, policy exceptions/gaps, or inability to make meaningful progress — not on a subjective 'complex' label."
+      },
+      {
+        "id": "D",
+        "text": "Escalate based on customer sentiment, since complex cases tend to frustrate customers."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "\"Complex\" is a subjective, miscalibrated label — multi-step routine work isn't an escalation reason, and real policy exceptions weren't flagged. Escalation should fire on objective triggers: explicit human requests, policy exceptions or gaps, and inability to make meaningful progress. Trusting the 'complex' label relies on a demonstrably unreliable signal. A tool-call threshold is an arbitrary proxy that penalizes legitimate multi-step work. Sentiment doesn't track complexity.",
+    "tags": [
+      "escalation-triggers",
+      "sentiment-unreliable",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d5-mar-001",
+    "domain": "context-reliability",
+    "scenario": "multi-agent-research",
+    "taskStatement": "5.6",
+    "difficulty": "hard",
+    "question": "Two credible sources report different figures for the same metric: Source A says global EV sales grew 35%, Source B says 18%. The synthesis agent must present this. What is the best approach?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Annotate the conflict, presenting both figures with their source attributions and any context, rather than arbitrarily choosing one."
+      },
+      {
+        "id": "B",
+        "text": "Pick the higher figure (35%) since growth narratives are more newsworthy."
+      },
+      {
+        "id": "C",
+        "text": "Average the two figures to roughly 26% to reconcile them."
+      },
+      {
+        "id": "D",
+        "text": "Drop the metric entirely since the sources disagree."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "Conflicting statistics from credible sources should be annotated with source attribution so the reader sees both claims and their provenance, rather than the agent arbitrarily resolving the disagreement. Picking the higher figure or averaging fabricates a false resolution. Dropping the metric destroys useful information. Conflict annotation preserves the disagreement transparently and may reveal definitional or temporal differences behind the gap.",
+    "tags": [
+      "conflict-annotation",
+      "claim-source-mapping"
+    ]
+  },
+  {
+    "id": "q2-d5-mar-002",
+    "domain": "context-reliability",
+    "scenario": "multi-agent-research",
+    "taskStatement": "5.6",
+    "difficulty": "hard",
+    "question": "Two reports give different unemployment rates for a country. Investigation reveals one is from 2021 and one from 2024. The agent had treated them as contradictory. What structural fix prevents this misreading?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Always trust the source with the higher domain authority and discard the other."
+      },
+      {
+        "id": "B",
+        "text": "Instruct the synthesis agent to merge any near-topic figures into a single averaged value."
+      },
+      {
+        "id": "C",
+        "text": "Increase the context window so both reports fit and the model can compare them."
+      },
+      {
+        "id": "D",
+        "text": "Require subagents to include publication/collection dates in their structured outputs so temporal differences aren't misread as contradictions."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "The figures weren't contradictory — they were from different years. Requiring publication/collection dates in structured subagent outputs lets the synthesis layer recognize temporal differences rather than flag them as conflicts. Trusting the higher-authority source arbitrarily discards valid data. Averaging across time periods produces a meaningless number. A larger window makes both visible but doesn't supply the dates the model needs to interpret them correctly.",
+    "tags": [
+      "temporal-data",
+      "structured-upstream",
+      "claim-source-mapping"
+    ]
+  },
+  {
+    "id": "q2-d5-mar-003",
+    "domain": "context-reliability",
+    "scenario": "multi-agent-research",
+    "taskStatement": "5.6",
+    "difficulty": "medium",
+    "question": "Subagents return rich findings with source URLs and excerpts, but the synthesis agent's report cites claims without any sources because attribution was lost during summarization. What is the best remedy?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Require subagents to output structured claim-to-source mappings (URL, doc name, excerpt) and have downstream agents preserve those mappings through synthesis."
+      },
+      {
+        "id": "B",
+        "text": "Add a disclaimer at the top of the report stating that sources are available on request."
+      },
+      {
+        "id": "C",
+        "text": "Have the synthesis agent re-search the web to find a source for each unattributed claim."
+      },
+      {
+        "id": "D",
+        "text": "Lower the summarization aggressiveness uniformly so more text survives."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "Source attribution is lost when findings are compressed without preserving claim-source links. The fix is to require structured claim-to-source mappings from subagents and have every downstream stage preserve them through synthesis. A disclaimer hides the problem. Re-searching is expensive, error-prone, and may attach the wrong source post hoc. Lowering summarization bloats context without guaranteeing the specific claim-source pairing is retained.",
+    "tags": [
+      "claim-source-mapping",
+      "progressive-summarization",
+      "structured-upstream"
+    ]
+  },
+  {
+    "id": "q2-d5-mar-004",
+    "domain": "context-reliability",
+    "scenario": "multi-agent-research",
+    "taskStatement": "5.3",
+    "difficulty": "medium",
+    "question": "A research subagent's web-search tool times out. The subagent returns to the coordinator: \"search unavailable.\" The coordinator cannot tell whether to retry, try another source, or proceed. What output structure fixes this?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Return structured error context: failure type (timeout), the attempted query, any partial results, and suggested alternative approaches."
+      },
+      {
+        "id": "B",
+        "text": "Return an empty result set so the coordinator treats the topic as having no findings."
+      },
+      {
+        "id": "C",
+        "text": "Terminate the entire research workflow so a human can investigate the timeout."
+      },
+      {
+        "id": "D",
+        "text": "Retry the identical query silently up to 50 times until it eventually succeeds."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "A generic 'search unavailable' hides the context the coordinator needs to recover. Structured error context — failure type, attempted query, partial results, and alternative approaches — enables an informed retry-or-reroute decision. Returning empty results silently suppresses the error, making a transient failure look like a valid empty result. Terminating the workflow over one recoverable failure is excessive. A silent 50x blind retry has no escalation path.",
+    "tags": [
+      "error-propagation",
+      "access-vs-empty",
+      "no-silent-suppression"
+    ]
+  },
+  {
+    "id": "q2-d5-mar-005",
+    "domain": "context-reliability",
+    "scenario": "multi-agent-research",
+    "taskStatement": "5.3",
+    "difficulty": "medium",
+    "question": "A subagent successfully queried the patent database and the query returned zero matching patents. Another subagent's database connection refused with a timeout. How should each be represented to the coordinator?",
+    "options": [
+      {
+        "id": "A",
+        "text": "The zero-match query is a valid empty result; the timeout is an access failure needing a retry decision — they must be distinguished in the output."
+      },
+      {
+        "id": "B",
+        "text": "Both should return 'no results' so the coordinator handles them uniformly."
+      },
+      {
+        "id": "C",
+        "text": "Both should trigger termination of the workflow to be safe."
+      },
+      {
+        "id": "D",
+        "text": "Both should be retried indefinitely since results may appear later."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "A successful query with zero matches is a valid empty result — a real finding. A timeout is an access failure that may warrant a retry or alternate source. Collapsing them into one 'no results' state makes the coordinator misread a recoverable failure as a settled fact. Terminating the workflow over-escalates a valid empty result. Retrying both indefinitely wastes effort on a query that legitimately has no matches.",
+    "tags": [
+      "access-vs-empty",
+      "error-propagation",
+      "no-silent-suppression"
+    ]
+  },
+  {
+    "id": "q2-d5-mar-006",
+    "domain": "context-reliability",
+    "scenario": "multi-agent-research",
+    "taskStatement": "5.3",
+    "difficulty": "hard",
+    "question": "Three of five source agents succeeded; two failed because their data providers were down. The synthesis report reads as if it fully covered the topic. What should the synthesis output include?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Nothing extra; presenting only successful findings keeps the report clean and confident."
+      },
+      {
+        "id": "B",
+        "text": "Coverage annotations indicating which findings are well-supported and which topic areas have gaps because sources were unavailable."
+      },
+      {
+        "id": "C",
+        "text": "A note that the whole report is unreliable since two of five sources failed."
+      },
+      {
+        "id": "D",
+        "text": "Estimated figures for the missing areas inferred from the three available sources."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Synthesis output should carry coverage annotations distinguishing well-supported findings from topic areas with gaps due to unavailable sources, so readers know where evidence is thin. Adding nothing silently suppresses the gaps and overstates completeness. Declaring the whole report unreliable overcorrects — three sources still produced valid findings. Estimating figures for missing areas fabricates data, which is worse than an annotated gap.",
+    "tags": [
+      "coverage-annotations",
+      "no-silent-suppression",
+      "error-propagation"
+    ]
+  },
+  {
+    "id": "q2-d5-mar-007",
+    "domain": "context-reliability",
+    "scenario": "multi-agent-research",
+    "taskStatement": "5.1",
+    "difficulty": "medium",
+    "question": "A coordinator with limited remaining context spawns five subagents. Each currently returns multi-page prose write-ups, overflowing the coordinator. What should subagents return instead?",
+    "options": [
+      {
+        "id": "A",
+        "text": "The full prose so the coordinator never loses nuance."
+      },
+      {
+        "id": "B",
+        "text": "Only a one-sentence headline with no supporting detail or sources."
+      },
+      {
+        "id": "C",
+        "text": "Structured data — key facts, citations, and relevance scores — instead of verbose content, since the coordinator has limited context."
+      },
+      {
+        "id": "D",
+        "text": "A link to each subagent's full transcript for the coordinator to fetch later."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "When downstream agents have limited context, subagents should return structured data (key facts, citations, relevance scores) rather than verbose prose, which consumes tokens disproportionately. Returning full prose overflows the coordinator. A one-sentence headline strips out the sources and detail needed for synthesis. A link defers the problem and forces extra fetches that re-introduce the same bloat when loaded.",
+    "tags": [
+      "structured-upstream",
+      "trim-tool-output",
+      "claim-source-mapping"
+    ]
+  },
+  {
+    "id": "q2-d5-mar-008",
+    "domain": "context-reliability",
+    "scenario": "multi-agent-research",
+    "taskStatement": "5.6",
+    "difficulty": "medium",
+    "question": "A report mixes well-established consensus findings with one contested claim supported by a single disputed source, presenting all of it in the same confident tone. How should the synthesis be structured?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Remove the contested claim so the report appears uniformly authoritative."
+      },
+      {
+        "id": "B",
+        "text": "Present everything at equal confidence to avoid biasing the reader."
+      },
+      {
+        "id": "C",
+        "text": "Promote the contested claim to a headline because novel claims drive engagement."
+      },
+      {
+        "id": "D",
+        "text": "Distinguish well-established findings from contested ones, attributing the contested claim to its lone source and flagging the dispute."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "Reports should distinguish well-established findings from contested ones and attribute contested claims to their sources with the dispute flagged. Removing the contested claim discards a finding that may be relevant if properly caveated. Presenting everything at equal confidence flattens the evidence gradient, misleading the reader into trusting weak claims equally. Promoting the contested claim inverts the calibration, amplifying the least-supported claim.",
+    "tags": [
+      "conflict-annotation",
+      "claim-source-mapping",
+      "coverage-annotations"
+    ]
+  },
+  {
+    "id": "q2-d5-mar-009",
+    "domain": "context-reliability",
+    "scenario": "multi-agent-research",
+    "taskStatement": "5.6",
+    "difficulty": "easy",
+    "question": "A final research deliverable contains quarterly financial figures, a market-news roundup, and a list of technical API findings. The agent renders everything as uniform prose paragraphs. What is the better rendering strategy?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Keep everything as prose for a consistent, readable voice throughout."
+      },
+      {
+        "id": "B",
+        "text": "Render everything as tables since tables are the most precise format."
+      },
+      {
+        "id": "C",
+        "text": "Render each content type appropriately: financial data as tables, news as prose, technical findings as structured lists."
+      },
+      {
+        "id": "D",
+        "text": "Render everything as bullet lists to maximize scannability."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "Different content types are best understood in different formats: financial data as tables, news as prose, technical findings as structured lists. Uniform formatting obscures structure — quarterly figures in prose are hard to compare, and dense technical findings as paragraphs bury detail. Forcing all-prose, all-tables, or all-bullets onto every content type degrades the readability of the mismatched types.",
+    "tags": [
+      "content-type-rendering"
+    ]
+  },
+  {
+    "id": "q2-d5-dp-001",
+    "domain": "context-reliability",
+    "scenario": "developer-productivity",
+    "taskStatement": "5.4",
+    "difficulty": "medium",
+    "question": "During a long exploration of a large monorepo, the agent that earlier identified the specific class PaymentGatewayAdapter now answers a follow-up by referencing \"a typical payment adapter pattern\" with no concrete class. What does this indicate and what is the fix?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Normal abstraction; the generic answer is equivalent and more reusable."
+      },
+      {
+        "id": "B",
+        "text": "The class was deleted from the repo; re-clone it."
+      },
+      {
+        "id": "C",
+        "text": "Context degradation in the extended session; persist key findings (like discovered class names) in a scratchpad file injected back into context."
+      },
+      {
+        "id": "D",
+        "text": "Raise the temperature so the model produces more specific answers."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "Falling back to 'typical patterns' instead of the specific class discovered earlier is a hallmark of context degradation in extended sessions. The fix is to persist key findings — concrete class names, file paths, decisions — in a scratchpad file that is re-injected so they survive context pressure. Calling it normal abstraction rationalizes a real regression. Assuming deletion invents a cause. Raising temperature increases randomness, which won't restore lost facts.",
+    "tags": [
+      "context-degradation",
+      "scratchpad",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d5-dp-002",
+    "domain": "context-reliability",
+    "scenario": "developer-productivity",
+    "taskStatement": "5.4",
+    "difficulty": "medium",
+    "question": "An agent must explore a 4,000-file service to answer architecture questions, but the verbose file reads keep flooding the main agent's context. What pattern best preserves the main agent's high-level understanding?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Read every file into the main agent so it has complete information."
+      },
+      {
+        "id": "B",
+        "text": "Increase the context window until all 4,000 files fit at once."
+      },
+      {
+        "id": "C",
+        "text": "Skip exploration and answer from common architectural conventions."
+      },
+      {
+        "id": "D",
+        "text": "Delegate verbose exploration to subagents that return concise findings, while the main agent coordinates the high-level understanding."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "Subagent delegation isolates verbose exploration: subagents do the token-heavy reading and return concise findings, leaving the main agent's context for coordinating high-level understanding. Reading every file floods the main context and degrades it. Enlarging the window is costly, often infeasible, and still risks lost-in-the-middle and degradation. Skipping exploration abandons grounding in the actual codebase and invites hallucinated 'typical' answers.",
+    "tags": [
+      "subagent-delegation",
+      "context-degradation"
+    ]
+  },
+  {
+    "id": "q2-d5-dp-003",
+    "domain": "context-reliability",
+    "scenario": "developer-productivity",
+    "taskStatement": "5.4",
+    "difficulty": "hard",
+    "question": "A long-running multi-agent codebase analysis crashes after phase 2 of 4. On restart, the coordinator has no memory of what phases 1-2 discovered. What design makes the workflow crash-recoverable?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Restart the whole analysis from phase 1 every time, accepting the repeated cost."
+      },
+      {
+        "id": "B",
+        "text": "Keep all state only in the coordinator's in-memory context so it is fast to access."
+      },
+      {
+        "id": "C",
+        "text": "Lower the temperature so the analysis is deterministic and never crashes."
+      },
+      {
+        "id": "D",
+        "text": "Have each agent export its state to a known location; on resume the coordinator loads a manifest of those states and injects it before continuing."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "Crash recovery requires structured state persistence: each agent exports its findings to a known location, and on resume the coordinator loads a manifest enumerating those states and injects it before continuing. Restarting from phase 1 wastes all prior work. Keeping state only in memory is exactly what failed — in-memory state vanishes on crash. Lowering temperature conflates determinism with durability and does nothing to recover lost state.",
+    "tags": [
+      "crash-recovery-manifest",
+      "scratchpad",
+      "subagent-delegation"
+    ]
+  },
+  {
+    "id": "q2-d5-dp-004",
+    "domain": "context-reliability",
+    "scenario": "developer-productivity",
+    "taskStatement": "5.4",
+    "difficulty": "easy",
+    "question": "A developer notices their extended Claude Code exploration session is consuming a large amount of context and responses are slowing. They want to reduce context usage mid-session without losing the thread. What is the appropriate built-in step?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Close the session and start a brand-new one with no prior context."
+      },
+      {
+        "id": "B",
+        "text": "Paste the entire transcript into the prompt again to refresh the model's memory."
+      },
+      {
+        "id": "C",
+        "text": "Use the /compact command to condense the conversation and reduce context usage during extended exploration."
+      },
+      {
+        "id": "D",
+        "text": "Raise the temperature so shorter answers are generated."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "The /compact command condenses the running conversation to reduce context usage during extended exploration while preserving the working thread. Closing the session discards everything learned so far. Re-pasting the transcript does the opposite of reducing context — it duplicates and inflates it. Raising temperature changes output randomness, not context size, and doesn't address the slowdown from a bloated context.",
+    "tags": [
+      "compact-command",
+      "context-degradation"
+    ]
+  },
+  {
+    "id": "q2-d5-dp-005",
+    "domain": "context-reliability",
+    "scenario": "developer-productivity",
+    "taskStatement": "5.4",
+    "difficulty": "medium",
+    "question": "Before spawning subagents to refactor each module in phase 3, the coordinator has accumulated detailed findings from phases 1-2. What should it do first to keep the next phase grounded and efficient?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Pass the entire raw phase 1-2 history to every phase-3 subagent so nothing is lost."
+      },
+      {
+        "id": "B",
+        "text": "Summarize the key findings from phases 1-2 first, then spawn the phase-3 subagents with that concise summary."
+      },
+      {
+        "id": "C",
+        "text": "Spawn the subagents with no context and let each rediscover what it needs."
+      },
+      {
+        "id": "D",
+        "text": "Increase the context window so all phases fit and skip any summarization."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Summarizing key findings from one phase before spawning subagents for the next keeps each subagent grounded in what matters without inheriting bloated raw history. Passing entire raw history floods every subagent and re-creates context pressure. Spawning with no context wastes effort and risks inconsistent rediscovery. Enlarging the window just expands the container while still passing verbose, unfocused context that invites lost-in-the-middle effects.",
+    "tags": [
+      "subagent-delegation",
+      "scratchpad",
+      "context-degradation"
+    ]
+  },
+  {
+    "id": "q2-d5-dp-006",
+    "domain": "context-reliability",
+    "scenario": "developer-productivity",
+    "taskStatement": "5.4",
+    "difficulty": "medium",
+    "question": "An agent gives inconsistent answers about the same service across a long session — different file paths and contradictory claims about which class owns retry logic. What is the most reliable mitigation?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Trust the most recent answer, since later context overrides earlier context."
+      },
+      {
+        "id": "B",
+        "text": "Ask the model to self-rate its confidence and keep only high-confidence answers."
+      },
+      {
+        "id": "C",
+        "text": "Maintain a scratchpad file of confirmed findings (owning classes, paths, decisions) and inject it across context boundaries."
+      },
+      {
+        "id": "D",
+        "text": "Re-read the entire service on every question to refresh the facts."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "Inconsistent, contradictory answers across a long session signal context degradation. A scratchpad of confirmed findings, re-injected across context boundaries, anchors the agent to established facts. Trusting recency blindly may keep the degraded answer. Self-rated confidence is an unreliable proxy. Re-reading the entire service on every question is wasteful and re-introduces the verbose-read bloat that caused degradation in the first place.",
+    "tags": [
+      "scratchpad",
+      "context-degradation",
+      "confidence-unreliable"
+    ]
+  },
+  {
+    "id": "q2-d5-dp-007",
+    "domain": "context-reliability",
+    "scenario": "developer-productivity",
+    "taskStatement": "5.4",
+    "difficulty": "hard",
+    "question": "A team's resumable analysis writes each agent's output to disk, but on restart the coordinator still re-runs everything because it scans the directory and can't reliably tell which outputs are complete and current. What is missing?",
+    "options": [
+      {
+        "id": "A",
+        "text": "A manifest the coordinator loads on resume that enumerates each agent's exported state and status, which it injects before continuing."
+      },
+      {
+        "id": "B",
+        "text": "More frequent disk writes so there is always a recent file to read."
+      },
+      {
+        "id": "C",
+        "text": "A larger context window so the coordinator can hold all files at once."
+      },
+      {
+        "id": "D",
+        "text": "Deleting partial files so only complete ones remain, then guessing the rest."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "Writing state to disk is necessary but insufficient; the coordinator needs a manifest enumerating each agent's exported state and completion status, which it loads and injects on resume to know what to skip. More frequent writes don't tell the coordinator what's complete. A larger window addresses capacity, not the missing index. Deleting partial files destroys recoverable work and resorts to guessing.",
+    "tags": [
+      "crash-recovery-manifest",
+      "scratchpad",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d5-dp-008",
+    "domain": "context-reliability",
+    "scenario": "developer-productivity",
+    "taskStatement": "5.4",
+    "difficulty": "easy",
+    "question": "An architect wants the main coordinating agent to retain a clear high-level mental model of a large system while still getting deep answers about individual modules. Which division of labor fits?",
+    "options": [
+      {
+        "id": "A",
+        "text": "The main agent does all deep exploration itself and never delegates."
+      },
+      {
+        "id": "B",
+        "text": "Subagents perform the deep, verbose per-module exploration and return summaries; the main agent coordinates and holds the high-level picture."
+      },
+      {
+        "id": "C",
+        "text": "Each module is explored by the main agent twice for redundancy."
+      },
+      {
+        "id": "D",
+        "text": "Delegate the high-level coordination to subagents and keep deep reads in the main agent."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "The effective split is subagents handling verbose per-module exploration and returning concise summaries, while the main agent coordinates and preserves the high-level understanding. Doing all deep exploration in the main agent floods and degrades its context. Exploring each module twice doubles the bloat. Delegating coordination while keeping deep reads in the main agent inverts the pattern, putting token-heavy reads where they damage the coordinator's view.",
+    "tags": [
+      "subagent-delegation",
+      "context-degradation"
+    ]
+  },
+  {
+    "id": "q2-d5-sde-001",
+    "domain": "context-reliability",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "5.5",
+    "difficulty": "hard",
+    "question": "An extraction pipeline reports 97% aggregate accuracy, and the team wants to auto-approve all extractions. A spot check finds handwritten medical forms are only 71% accurate, hidden by the high-volume typed documents. What does this reveal?",
+    "options": [
+      {
+        "id": "A",
+        "text": "97% is comfortably above target; auto-approve everything."
+      },
+      {
+        "id": "B",
+        "text": "The spot check was unlucky; re-run it until it agrees with 97%."
+      },
+      {
+        "id": "C",
+        "text": "Raise the global accuracy target to 99% to be safe and auto-approve."
+      },
+      {
+        "id": "D",
+        "text": "Aggregate accuracy can mask poor performance on specific document types; validate accuracy by document type and field before automating high-confidence extractions."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "A high aggregate number can mask poor performance on specific document types or fields — here handwritten medical forms at 71% are drowned out by typed volume. The fix is to validate accuracy by document type and field segment before automating, so weak segments aren't silently auto-approved. Acting on the aggregate (auto-approving or just raising the global target) ignores the weak segment. Re-running until it agrees dismisses a real signal.",
+    "tags": [
+      "aggregate-masks",
+      "segment-by-type",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d5-sde-002",
+    "domain": "context-reliability",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "5.5",
+    "difficulty": "medium",
+    "question": "A pipeline auto-approves all extractions the model marks high-confidence. The team wants ongoing assurance that these are actually correct and to catch new failure modes early. What practice fits?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Review only the low-confidence extractions, since high-confidence ones are trustworthy by definition."
+      },
+      {
+        "id": "B",
+        "text": "Stratified random sampling of high-confidence extractions for human review to measure error rates and detect novel patterns."
+      },
+      {
+        "id": "C",
+        "text": "Have the model re-score its own confidence a second time and average the two scores."
+      },
+      {
+        "id": "D",
+        "text": "Manually review 100% of all extractions indefinitely."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Even high-confidence extractions need ongoing validation; stratified random sampling of them measures true error rates and surfaces novel failure patterns the confidence signal misses. Reviewing only low-confidence items assumes high confidence equals correctness, which is exactly what must be verified. Re-scoring re-uses the same unreliable self-assessment. Reviewing 100% defeats the purpose of automation and ignores reviewer-capacity constraints.",
+    "tags": [
+      "stratified-sampling",
+      "aggregate-masks",
+      "confidence-unreliable"
+    ]
+  },
+  {
+    "id": "q2-d5-sde-003",
+    "domain": "context-reliability",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "5.5",
+    "difficulty": "medium",
+    "question": "An invoice extractor emits a confidence score per field. The team wants these scores to reliably route which fields need human review. What makes the scores trustworthy for routing?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Use the raw model log-probabilities directly as confidence with no validation."
+      },
+      {
+        "id": "B",
+        "text": "Calibrate field-level confidence scores against a labeled validation set so the scores map to real error rates before using them to route review."
+      },
+      {
+        "id": "C",
+        "text": "Route based on the document's overall confidence rather than per-field scores."
+      },
+      {
+        "id": "D",
+        "text": "Ask the model to also explain its confidence and trust longer explanations more."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Field-level confidence is only useful for routing if calibrated against a labeled validation set, so a given score corresponds to a known error rate. Using raw scores trusts uncalibrated numbers that may not track accuracy. Routing on overall document confidence discards the field-level granularity that lets reviewers focus on weak fields. Trusting longer explanations uses explanation length as a proxy for reliability, which has no grounding.",
+    "tags": [
+      "field-confidence",
+      "stratified-sampling"
+    ]
+  },
+  {
+    "id": "q2-d5-sde-004",
+    "domain": "context-reliability",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "5.5",
+    "difficulty": "easy",
+    "question": "With limited human reviewer capacity, an extraction team must decide which documents to send to reviewers. Which routing policy uses that capacity best?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Route a fixed first 20% of each day's documents regardless of confidence."
+      },
+      {
+        "id": "B",
+        "text": "Route the documents that were fastest to process, since those finished first."
+      },
+      {
+        "id": "C",
+        "text": "Route the longest documents, since length correlates with importance."
+      },
+      {
+        "id": "D",
+        "text": "Route low-confidence, ambiguous, or contradictory documents to human review and let calibrated high-confidence ones flow through."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "Limited reviewer capacity is best spent on low-confidence, ambiguous, or contradictory documents, while calibrated high-confidence extractions proceed automatically. This targets review where error risk is highest. Routing a fixed first 20%, the fastest-processed, or the longest documents uses arbitrary proxies (arrival order, processing speed, length) that don't correlate with extraction risk and waste scarce reviewer time on likely-correct documents.",
+    "tags": [
+      "field-confidence",
+      "stratified-sampling"
+    ]
+  },
+  {
+    "id": "q2-d5-sde-005",
+    "domain": "context-reliability",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "5.5",
+    "difficulty": "medium",
+    "question": "Before automating high-confidence extraction of the \"total amount due\" field, an architect wants evidence it is safe. Aggregate accuracy looks strong. What validation must precede automation?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Automate now and monitor complaints to catch problems reactively."
+      },
+      {
+        "id": "B",
+        "text": "Validate only on the most common document type and extrapolate to the rest."
+      },
+      {
+        "id": "C",
+        "text": "Validate accuracy specifically for the 'total amount due' field across each document type/segment, not just the overall aggregate."
+      },
+      {
+        "id": "D",
+        "text": "Trust the aggregate, since one strong number covers all fields and types."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "Automating a high-stakes field requires field- and segment-level validation: confirm accuracy for 'total amount due' across each document type, because aggregate numbers mask weak segments. Automating now and watching complaints automates blind and learns from harm. Validating only the common type extrapolates from one segment, leaving others unverified. Trusting the aggregate relies on the very number that can hide a poor-performing field or document type.",
+    "tags": [
+      "segment-by-type",
+      "aggregate-masks",
+      "field-confidence"
+    ]
+  },
+  {
+    "id": "q2-d5-sde-006",
+    "domain": "context-reliability",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "5.5",
+    "difficulty": "easy",
+    "question": "A document arrives where two fields contradict each other (the line-item sum does not match the stated total) and the model is uncertain. How should the pipeline handle it?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Auto-approve it to keep throughput high and fix discrepancies later."
+      },
+      {
+        "id": "B",
+        "text": "Pick whichever value the model output last as the resolution."
+      },
+      {
+        "id": "C",
+        "text": "Route the ambiguous/contradictory document to human review rather than auto-approving it."
+      },
+      {
+        "id": "D",
+        "text": "Discard the document since its data is unreliable."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "Ambiguous or internally contradictory documents are exactly what should be routed to human review to spend limited reviewer capacity where it matters. Auto-approving pushes a known-questionable record downstream. Picking the last value arbitrarily resolves a real contradiction with no basis. Discarding throws away data that a human could reconcile. Human review is the correct disposition for contradictory, low-confidence cases.",
+    "tags": [
+      "field-confidence",
+      "stratified-sampling"
+    ]
+  },
+  {
+    "id": "q2-d5-cg-001",
+    "domain": "context-reliability",
+    "scenario": "code-generation",
+    "taskStatement": "5.1",
+    "difficulty": "medium",
+    "question": "A code-gen agent reads a long spec, then a long API reference, then the user's exact requirement: \"timeout must be 30s, retries exactly 3, backoff 250ms.\" After summarizing to fit context, the generated client uses default timeouts. What went wrong and how to fix it?",
+    "options": [
+      {
+        "id": "A",
+        "text": "The model dislikes specific values; instruct it to prefer explicit numbers."
+      },
+      {
+        "id": "B",
+        "text": "Progressive summarization condensed the exact numeric requirements; pin them in a persistent requirements/case-facts block injected each prompt, outside the summary."
+      },
+      {
+        "id": "C",
+        "text": "The API reference was too short; add more reference material."
+      },
+      {
+        "id": "D",
+        "text": "Lower the temperature so the model copies the numbers verbatim."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Summarization condensed precise numeric requirements (30s, 3 retries, 250ms) into vagueness, so the model fell back to defaults. The fix is to pin exact requirements in a persistent facts block re-injected each prompt and excluded from summarization. Blaming a model 'dislike' of specifics misattributes the cause. Adding more reference material is unrelated. Temperature affects randomness, not whether the specific values remain present in context.",
+    "tags": [
+      "progressive-summarization",
+      "case-facts-block",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d5-cg-002",
+    "domain": "context-reliability",
+    "scenario": "code-generation",
+    "taskStatement": "5.4",
+    "difficulty": "medium",
+    "question": "An agent generating code against a large unfamiliar repo starts referencing \"a standard repository pattern\" instead of the actual BaseRepository class it had located earlier in the session. How should the architect prevent this regression?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Persist discovered concrete facts (class names, signatures, file paths) in a scratchpad and re-inject them so the agent stays grounded across context boundaries."
+      },
+      {
+        "id": "B",
+        "text": "Accept the generic pattern since it is more portable."
+      },
+      {
+        "id": "C",
+        "text": "Ask the agent to self-rate confidence and regenerate when low."
+      },
+      {
+        "id": "D",
+        "text": "Increase the context window and re-read the whole repo every turn."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "Reverting to a 'standard pattern' instead of the discovered BaseRepository is context degradation. Persisting concrete findings in a scratchpad and re-injecting them keeps the agent anchored to the real codebase across context boundaries. Accepting the generic pattern yields code that won't fit the actual repo. Self-rating confidence leans on an unreliable signal. Enlarging the window and re-reading the whole repo every turn is wasteful and re-introduces the verbose reads that drive degradation.",
+    "tags": [
+      "context-degradation",
+      "scratchpad",
+      "confidence-unreliable"
+    ]
+  },
+  {
+    "id": "q2-d5-cg-003",
+    "domain": "context-reliability",
+    "scenario": "code-generation",
+    "taskStatement": "5.1",
+    "difficulty": "easy",
+    "question": "A schema-inspection tool returns 60 columns of metadata per table, but the code generator only needs column name, type, and nullability. Across many tables this floods context. What should happen before results enter history?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Trim each tool result to name, type, and nullability before it accumulates in the conversation."
+      },
+      {
+        "id": "B",
+        "text": "Keep all 60 columns in case a later step needs them."
+      },
+      {
+        "id": "C",
+        "text": "Summarize the metadata with the model after each call."
+      },
+      {
+        "id": "D",
+        "text": "Move the metadata into the system prompt for every turn."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "Verbose tool outputs consume tokens disproportionately; trimming each schema result to the three needed fields before it enters history prevents accumulation. Keeping all 60 columns bloats context with unused data. Summarizing each call burns a model call and risks distorting precise metadata. Moving the metadata into the system prompt relocates the bloat into the always-sent prompt, multiplying the cost on every turn.",
+    "tags": [
+      "trim-tool-output"
+    ]
+  },
+  {
+    "id": "q2-d5-cg-004",
+    "domain": "context-reliability",
+    "scenario": "code-generation",
+    "taskStatement": "5.3",
+    "difficulty": "medium",
+    "question": "In a multi-agent code-gen pipeline, a dependency-resolver subagent hits a transient registry 503. It can retry locally. What should it do, and what should it propagate if retries still fail?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Immediately propagate the first 503 and terminate the whole pipeline."
+      },
+      {
+        "id": "B",
+        "text": "Retry the transient failure locally; if unresolved, propagate a structured error stating what was attempted and any partial results."
+      },
+      {
+        "id": "C",
+        "text": "Swallow the error and return an empty dependency list as if resolution succeeded."
+      },
+      {
+        "id": "D",
+        "text": "Retry forever without ever reporting a problem upstream."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Subagents should perform local recovery for transient failures (a 503 is retryable) and propagate only unresolved errors, including what was attempted and any partial results so the coordinator can recover. Propagating the first 503 and terminating kills the workflow over a recoverable blip. Swallowing the error silently suppresses failure as a valid empty result. Retrying forever never surfaces the unresolved failure, blocking coordinator-level recovery.",
+    "tags": [
+      "error-propagation",
+      "no-silent-suppression",
+      "access-vs-empty"
+    ]
+  },
+  {
+    "id": "q2-d5-ci-001",
+    "domain": "context-reliability",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "5.3",
+    "difficulty": "medium",
+    "question": "In a CI pipeline, one of four parallel analysis agents fails because an artifact server is briefly unreachable. The current design aborts the entire pipeline run. What is the better failure-handling design?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Let the failing agent attempt local retry; if still unresolved, propagate a structured error with partial results while the other three agents complete and the run continues with annotated gaps."
+      },
+      {
+        "id": "B",
+        "text": "Abort the whole run on any single agent failure, as currently designed."
+      },
+      {
+        "id": "C",
+        "text": "Treat the failed agent's output as empty-but-successful so the pipeline reports green."
+      },
+      {
+        "id": "D",
+        "text": "Retry the failed agent indefinitely, blocking the pipeline until it succeeds."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "Terminating the whole workflow on one failure is an anti-pattern, as is silently suppressing it. The agent should retry the transient failure locally and, if unresolved, propagate a structured error with partial results so the run continues and the gap is annotated rather than aborting everything. Aborting over-terminates. Treating the failure as empty-but-successful silently suppresses it. Retrying indefinitely blocks the pipeline.",
+    "tags": [
+      "error-propagation",
+      "no-silent-suppression",
+      "coverage-annotations"
+    ]
+  },
+  {
+    "id": "q2-d5-ci-002",
+    "domain": "context-reliability",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "5.3",
+    "difficulty": "easy",
+    "question": "A CI security-scan agent ran successfully and found zero vulnerabilities. A separate license-scan agent could not reach its service and timed out. How should the pipeline report these two outcomes?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Report both as 'no issues found' so the build looks clean."
+      },
+      {
+        "id": "B",
+        "text": "Fail the entire build for both since one tool timed out."
+      },
+      {
+        "id": "C",
+        "text": "Mark both as passed and silently retry the license scan in the background."
+      },
+      {
+        "id": "D",
+        "text": "Report the security scan as a valid clean result and the license scan as an access failure (timeout) that needs a retry decision — kept distinct."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "A successful scan with zero findings is a valid empty result; a timeout is an access failure requiring a retry decision. They must be distinguished. Reporting both as 'no issues' collapses them, hiding that the license scan never actually ran. Failing the whole build over-fails a genuinely clean security scan. Marking both passed reports a not-yet-run scan as passed, silently suppressing an unresolved access failure.",
+    "tags": [
+      "access-vs-empty",
+      "error-propagation",
+      "no-silent-suppression"
+    ]
+  },
+  {
+    "id": "q2-d5-ci-003",
+    "domain": "context-reliability",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "5.1",
+    "difficulty": "medium",
+    "question": "A CI agent aggregates outputs from lint, test, and SAST stages into one prompt for a triage summary. It consistently surfaces the lint findings (first) and SAST findings (last) but misses the test failures placed in the middle. How should the aggregated input be arranged?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Move the test stage to run last so its output is freshest."
+      },
+      {
+        "id": "B",
+        "text": "Increase the context window so all three stages fit comfortably."
+      },
+      {
+        "id": "C",
+        "text": "Place a key-findings summary with explicit section headers at the BEGINNING of the aggregated input so critical findings sit in a high-attention position."
+      },
+      {
+        "id": "D",
+        "text": "Drop the lint output to make room for the test output."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "Missing the middle section while catching the first and last is the lost-in-the-middle effect. Surfacing a key-findings summary with explicit section headers at the beginning puts critical findings where the model attends most reliably. Moving the test stage last just reshuffles which section becomes the new middle. A larger window addresses capacity, not position — all stages already fit. Dropping lint discards real findings instead of fixing the structural cause.",
+    "tags": [
+      "lost-in-the-middle",
+      "position-aware-ordering"
+    ]
+  },
+  {
+    "id": "q2-d5-ci-004",
+    "domain": "context-reliability",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "5.3",
+    "difficulty": "medium",
+    "question": "A CI coordinator receives only 'analysis failed' from a subagent and cannot decide whether to retry, skip the stage, or fall back to a cached report. What should the subagent have returned to enable recovery?",
+    "options": [
+      {
+        "id": "A",
+        "text": "A shorter message, 'failed', to keep logs concise."
+      },
+      {
+        "id": "B",
+        "text": "Structured error context: the failure type, the attempted operation, partial results gathered, and viable alternative approaches."
+      },
+      {
+        "id": "C",
+        "text": "A success status with empty results so the coordinator moves on."
+      },
+      {
+        "id": "D",
+        "text": "The full multi-megabyte stack-trace dump pasted into the coordinator's context."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "A generic 'analysis failed' hides everything the coordinator needs. Structured error context — failure type, attempted operation, partial results, and alternative approaches — lets the coordinator choose between retry, skip, or cache fallback. A shorter 'failed' is even less informative. A success status with empty results silently suppresses the failure. A full stack-trace dump floods the coordinator's context with noise instead of the few decision-relevant facts.",
+    "tags": [
+      "error-propagation",
+      "access-vs-empty",
+      "no-silent-suppression"
+    ]
+  }
+]

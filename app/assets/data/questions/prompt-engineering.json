@@ -1,0 +1,682 @@
+[
+  {
+    "id": "q-d3-cs-001",
+    "domain": "prompt-engineering",
+    "scenario": "customer-support",
+    "taskStatement": "3.1",
+    "difficulty": "easy",
+    "question": "A support platform uses Claude to classify incoming tickets into a JSON schema with an enum of 12 issue categories. New product launches keep introducing ticket types that fit no existing category, and the model forces them into the closest wrong value. What schema change best handles this?",
+    "options": [
+      {"id": "A", "text": "Expand the enum with a new value every time an unrecognized ticket type appears in production."},
+      {"id": "B", "text": "Add an \"other\" enum value plus a free-text \"category_detail\" field the model fills when no category fits."},
+      {"id": "C", "text": "Remove the enum entirely and let the model return any free-text category string."},
+      {"id": "D", "text": "Set temperature to 0 so the model picks categories more deterministically."}
+    ],
+    "correctAnswer": "B",
+    "explanation": "The Resilient Catch-All pattern—an \"other\" value plus a _detail string—lets the schema absorb novel cases without forcing wrong classifications, and the detail field surfaces candidates for future enum values. Endlessly expanding the enum (A) is reactive maintenance that always lags reality. Dropping the enum (C) destroys the consistency that downstream routing depends on. Temperature 0 (D) changes determinism, not the fact that no valid category exists.",
+    "tags": ["enum-catch-all", "required-fields", "schema-syntax-not-sense"]
+  },
+  {
+    "id": "q-d3-cs-002",
+    "domain": "prompt-engineering",
+    "scenario": "customer-support",
+    "taskStatement": "3.1",
+    "difficulty": "medium",
+    "question": "Your support agent extracts an order_id, refund_amount, and account_tier from chat transcripts via tool_use. About 20% of chats never mention an account tier, yet the extraction always returns one—usually \"premium\". The schema marks account_tier as required with type \"string\". What is the root-cause fix?",
+    "options": [
+      {"id": "A", "text": "Add a system prompt instruction telling the model to be more careful about account tiers."},
+      {"id": "B", "text": "Keep the field required but add a retry loop that re-runs extraction when the tier looks suspicious."},
+      {"id": "C", "text": "Route all transcripts to a human reviewer who verifies the extracted tier before any action."},
+      {"id": "D", "text": "Make the type [\"string\",\"null\"] and instruct the model to return null when the tier is not stated."}
+    ],
+    "correctAnswer": "D",
+    "explanation": "A required field with no source data forces the model to invent a value—the fix is to make the field nullable and explicitly permit null when the tier is absent. \"Be more careful\" prompting (A) doesn't remove the schema constraint that causes the invention. Retrying (B) re-runs the same impossible demand; missing information cannot be fixed by retries. Reviewing every transcript (C) adds human cost as a layer over a defect the schema itself created.",
+    "tags": ["required-fields", "nullable", "null-handling", "root-not-coat"]
+  },
+  {
+    "id": "q-d3-cs-003",
+    "domain": "prompt-engineering",
+    "scenario": "customer-support",
+    "taskStatement": "3.1",
+    "difficulty": "medium",
+    "question": "After migrating ticket summarization to tool_use with a strict JSON schema, your team celebrates zero JSON parse failures for a month. Then audits find summaries citing refund amounts that never appeared in the conversations. The engineering lead asks why the schema \"stopped working\". What should you tell them?",
+    "options": [
+      {"id": "A", "text": "The schema is working: it guarantees syntactic validity, but it cannot prevent semantically wrong or fabricated values, which need separate validation."},
+      {"id": "B", "text": "The schema validator is misconfigured; a correctly applied JSON schema rejects outputs containing values absent from the source."},
+      {"id": "C", "text": "Schema drift occurred; regenerating the schema from recent tickets will restore both format and factual accuracy."},
+      {"id": "D", "text": "Strict schemas increase hallucination, so the team should abandon tool_use and parse free-form text instead."}
+    ],
+    "correctAnswer": "A",
+    "explanation": "Schemas fix syntax, not sense: tool_use eliminates malformed JSON but says nothing about whether the values are grounded in the source. Option B misunderstands JSON schema—it validates structure and types, not factual correctness against a transcript. Option C invents a concept; regenerating the schema cannot make values truthful. Option D throws away a real win (zero parse failures) and free-form parsing would reintroduce format errors without reducing fabrication.",
+    "tags": ["schema-syntax-not-sense", "null-handling"]
+  },
+  {
+    "id": "q-d3-cs-004",
+    "domain": "prompt-engineering",
+    "scenario": "customer-support",
+    "taskStatement": "3.2",
+    "difficulty": "medium",
+    "question": "Your support agent tags ticket resolutions with a product line, but outputs vary wildly: \"Mobile App\", \"mobile-app\", \"the iOS application\". The downstream analytics job needs one canonical form. A teammate proposes setting temperature to 0 because \"that makes output deterministic\". What is the correct approach?",
+    "options": [
+      {"id": "A", "text": "Set temperature to 0; deterministic sampling will converge on a single canonical spelling across tickets."},
+      {"id": "B", "text": "Lowercase and strip punctuation from outputs in a post-processing script, accepting whatever wording the model picks."},
+      {"id": "C", "text": "Add 2-3 few-shot input-to-output pairs showing messy variants mapped to the canonical form the analytics job expects."},
+      {"id": "D", "text": "Ask the model in the system prompt to \"always use consistent naming\" without showing examples."}
+    ],
+    "correctAnswer": "C",
+    "explanation": "Inconsistent surface formats are a normalization problem, and 2-3 few-shot pairs demonstrating messy input mapped to canonical output are what reliably teach the convention. Temperature 0 (A) only removes sampling randomness—each distinct ticket still elicits a different phrasing, so it is not enough alone. String munging (B) cannot map \"the iOS application\" to \"mobile-app\". A vague consistency instruction (D) leaves canonical forms undefined; examples beat descriptions.",
+    "tags": ["normalization", "few-shot", "temperature-trap"]
+  },
+  {
+    "id": "q-d3-cs-005",
+    "domain": "prompt-engineering",
+    "scenario": "customer-support",
+    "taskStatement": "3.3",
+    "difficulty": "hard",
+    "question": "A support automation extracts a shipping carrier and tracking number from forwarded emails, validating output against a schema. When validation fails, the system retries up to 10 times, appending the error. Logs show two clusters: nested-object errors that resolve by attempt 2, and emails with no tracking number at all that burn all 10 retries and still fail. How should you redesign the loop?",
+    "options": [
+      {"id": "A", "text": "Raise the retry ceiling to 25 attempts so the hard cluster eventually produces a passing tracking number."},
+      {"id": "B", "text": "Keep error-appending retries for format violations, but detect missing-data cases and fail fast to a no-tracking-number path instead of retrying."},
+      {"id": "C", "text": "Remove retries entirely and send every failed email to a human queue regardless of failure type."},
+      {"id": "D", "text": "Mark tracking_number as required in the schema so the model is forced to locate it within fewer attempts."}
+    ],
+    "correctAnswer": "B",
+    "explanation": "Retry FORMAT, not FACTS: appending validation errors fixes structural mistakes in 2-3 attempts, but no number of retries can produce information absent from the source—those cases must fail fast into a dedicated path. More retries (A) just multiplies cost and latency on impossible inputs. Dropping retries entirely (C) discards a mechanism that demonstrably fixes the format cluster cheaply. Forcing the field required (D) pressures the model to invent a plausible-looking tracking number.",
+    "tags": ["retry-format-not-facts", "fail-fast", "required-fields"]
+  },
+  {
+    "id": "q-d3-cs-006",
+    "domain": "prompt-engineering",
+    "scenario": "customer-support",
+    "taskStatement": "3.4",
+    "difficulty": "easy",
+    "question": "Every night at 2 a.m., your support platform summarizes the day's 40,000 closed tickets into coaching notes for team leads, who read them the next afternoon. The job currently calls the real-time Messages API in a loop and is the largest line item on the inference bill. What should you change?",
+    "options": [
+      {"id": "A", "text": "Submit the tickets through the Batch API, which costs 50% less and completes well within the 24-hour window before leads read the notes."},
+      {"id": "B", "text": "Keep the real-time API but shrink each summary prompt so per-call cost drops."},
+      {"id": "C", "text": "Switch to the Batch API but poll results every 30 seconds so the job still finishes as fast as the real-time loop."},
+      {"id": "D", "text": "Spread the real-time calls across the whole night with rate limiting to smooth the spend."}
+    ],
+    "correctAnswer": "A",
+    "explanation": "An overnight bulk job whose consumers read results hours later is the canonical Batch API case: 50% discount and a 24-hour completion window that comfortably beats the afternoon deadline. Prompt trimming (B) helps marginally but leaves the 2x price premium of real-time in place. Aggressive polling (C) misunderstands batch—there is no SLA to chase, and the latency is irrelevant here. Rate limiting (D) reshapes the spend curve without reducing total cost at all.",
+    "tags": ["batch-api", "real-time", "sla"]
+  },
+  {
+    "id": "q-d3-cs-007",
+    "domain": "prompt-engineering",
+    "scenario": "customer-support",
+    "taskStatement": "3.5",
+    "difficulty": "hard",
+    "question": "Your team auto-resolves support tickets when Claude's self-reported extraction confidence exceeds 90%, routing the rest to agents. Aggregate accuracy on a 5,000-ticket validation set is 96%, so leadership wants to lower the threshold. A month later, billing-dispute tickets show a spike in wrong auto-resolutions even above 90% confidence. What was the design flaw?",
+    "options": [
+      {"id": "A", "text": "The 90% threshold was too high; lowering it would have exposed the billing problem earlier through more automation volume."},
+      {"id": "B", "text": "Self-reported confidence is meaningless, so the only safe design is human review of every ticket."},
+      {"id": "C", "text": "Confidence should have been computed per ticket rather than per field, since field-level scores fragment the signal."},
+      {"id": "D", "text": "Calibration was validated only in aggregate; it must be validated per ticket type and per field, because confidence can be miscalibrated for specific segments like billing disputes."}
+    ],
+    "correctAnswer": "D",
+    "explanation": "An aggregate 96% can hide a segment where 90%+ confidence corresponds to far lower accuracy—calibration must be validated per document/ticket type and per field before thresholds are trusted. Lowering the threshold (A) would have widened the damage, not surfaced it. Reviewing everything (B) abandons calibration's entire value and is the classic over-correction distractor. Field-level confidence (C) is the recommended granularity, not the flaw; coarsening to per-ticket scores loses information.",
+    "tags": ["confidence-calibration", "schema-syntax-not-sense"]
+  },
+  {
+    "id": "q-d3-cg-001",
+    "domain": "prompt-engineering",
+    "scenario": "code-generation",
+    "taskStatement": "3.1",
+    "difficulty": "easy",
+    "question": "A scaffolding service asks Claude to emit project configuration as JSON inside a markdown reply, then regex-extracts it. Roughly 4% of generations fail parsing due to trailing commas, code fences, or commentary mixed into the JSON. What is the most reliable fix?",
+    "options": [
+      {"id": "A", "text": "Strengthen the prompt with \"Respond with ONLY raw JSON, no markdown\" in capital letters."},
+      {"id": "B", "text": "Lower temperature to 0 so the model stops adding commentary around the JSON."},
+      {"id": "C", "text": "Define the configuration as a tool_use input schema so the model's output is structurally constrained to valid JSON."},
+      {"id": "D", "text": "Wrap the regex extractor in a repair library that strips fences and fixes trailing commas heuristically."}
+    ],
+    "correctAnswer": "C",
+    "explanation": "tool_use with a JSON schema constrains generation itself, eliminating malformed JSON at the root instead of cleaning it up afterward. Prompt emphasis (A) reduces but never eliminates format drift—instructions are suggestions, schemas are constraints. Temperature 0 (B) addresses randomness, not the model's tendency to wrap output in prose. A repair library (D) is a coat over the problem: heuristics will eventually mis-repair an edge case the schema would simply have prevented.",
+    "tags": ["schema-syntax-not-sense", "root-not-coat", "temperature-trap"]
+  },
+  {
+    "id": "q-d3-cg-002",
+    "domain": "prompt-engineering",
+    "scenario": "code-generation",
+    "taskStatement": "3.1",
+    "difficulty": "medium",
+    "question": "An automated PR reviewer outputs findings with severity drawn from an enum: [\"security\",\"performance\",\"style\",\"correctness\"]. Reviewers notice accessibility and licensing problems being shoehorned into \"style\", polluting metrics. The platform team resists adding enum values for every emerging concern. What schema design satisfies both sides?",
+    "options": [
+      {"id": "A", "text": "Keep the four values, add \"other\", and pair it with an \"issue_detail\" string the model populates for non-standard findings."},
+      {"id": "B", "text": "Replace the enum with a free-text severity field and normalize it later with a second model pass."},
+      {"id": "C", "text": "Instruct the model in the prompt to skip any finding that doesn't match the four categories."},
+      {"id": "D", "text": "Pre-classify diffs with a separate classifier model that decides which enum applies before the reviewer runs."}
+    ],
+    "correctAnswer": "A",
+    "explanation": "The catch-all pattern—\"other\" plus a _detail field—preserves a stable enum for metrics while capturing emerging categories with enough detail to promote them later. Free text plus a normalization pass (B) trades a schema guarantee for a second inference layer and new failure modes. Dropping findings (C) silently hides real accessibility and licensing issues. A pre-classifier (D) adds infrastructure on top when a one-line schema change fixes the root cause.",
+    "tags": ["enum-catch-all", "root-not-coat"]
+  },
+  {
+    "id": "q-d3-cg-003",
+    "domain": "prompt-engineering",
+    "scenario": "code-generation",
+    "taskStatement": "3.2",
+    "difficulty": "medium",
+    "question": "Your codegen assistant must label generated functions as \"pure\" or \"side-effecting\". It handles obvious cases well but consistently mislabels functions that log internally or mutate captured closures. You have budget for three few-shot examples in the prompt. Which selection strategy is best?",
+    "options": [
+      {"id": "A", "text": "Show three clear-cut examples—one obviously pure, two obviously side-effecting—so the model anchors on the basics."},
+      {"id": "B", "text": "Skip examples and instead write a longer prose definition of purity covering every edge case."},
+      {"id": "C", "text": "Pick three random functions from the codebase so the examples reflect production distribution."},
+      {"id": "D", "text": "Use the ambiguous cases the model currently gets wrong—logging and closure mutation—each with a short rationale explaining the correct label."}
+    ],
+    "correctAnswer": "D",
+    "explanation": "Few-shot budget should target the boundary cases the model misclassifies, with rationale so it learns the rule rather than the surface pattern. Easy examples (A) teach nothing the model doesn't already do correctly. A longer definition (B) is description over demonstration—examples outperform prose for ambiguous boundaries. Random sampling (C) will mostly draw easy cases, since the failures are concentrated in two specific patterns the selection should deliberately cover.",
+    "tags": ["few-shot", "normalization"]
+  },
+  {
+    "id": "q-d3-cg-004",
+    "domain": "prompt-engineering",
+    "scenario": "code-generation",
+    "taskStatement": "3.3",
+    "difficulty": "medium",
+    "question": "A service generates OpenAPI specs from natural-language API descriptions. Output occasionally fails schema validation—parameters as a flat list instead of nested objects, or numbers formatted as locale strings like \"1.000,50\". You want most failures to self-heal without humans. What retry design works?",
+    "options": [
+      {"id": "A", "text": "Retry with the identical prompt up to five times, since regeneration randomness will eventually yield a valid spec."},
+      {"id": "B", "text": "On validation failure, retry while appending the specific validation error message to the conversation; expect resolution within 2-3 attempts."},
+      {"id": "C", "text": "Send every validation failure straight to a developer queue, since retrying model output is unreliable by nature."},
+      {"id": "D", "text": "Switch to temperature 0 so the first attempt is always valid and retries become unnecessary."}
+    ],
+    "correctAnswer": "B",
+    "explanation": "These are formatting errors—exactly the class retries fix—and feeding the concrete validation error back gives the model the diagnosis it needs, typically converging in 2-3 attempts. Blind resubmission (A) withholds the error signal and converges slowly if at all. Escalating every failure (C) wastes humans on mechanical fixes a feedback loop handles. Temperature 0 (D) does not guarantee structural validity; deterministic output can be deterministically wrong.",
+    "tags": ["retry-format-not-facts", "temperature-trap"]
+  },
+  {
+    "id": "q-d3-cg-005",
+    "domain": "prompt-engineering",
+    "scenario": "code-generation",
+    "taskStatement": "3.2",
+    "difficulty": "easy",
+    "question": "A team uses Claude to generate SQL migration files. Sometimes column comments come out as \"-- comment\", other times as \"/* comment */\", and the linter only accepts one style. An engineer suggests \"just set temperature to 0 for consistent formatting\". Why is that insufficient, and what works?",
+    "options": [
+      {"id": "A", "text": "Temperature 0 is sufficient; identical settings always produce identical formatting conventions across different migrations."},
+      {"id": "B", "text": "Neither helps; formatting conventions can only be enforced by a post-generation linter that rewrites comments."},
+      {"id": "C", "text": "Temperature 0 only makes each individual output deterministic; include 2-3 example migrations demonstrating the required comment style instead."},
+      {"id": "D", "text": "Temperature 0 plus a higher max_tokens limit gives the model room to self-correct its comment style."}
+    ],
+    "correctAnswer": "C",
+    "explanation": "Temperature 0 removes sampling randomness per request but different migration prompts still elicit different conventions—consistency across inputs comes from few-shot examples showing the target style. Option A states the trap directly and is false: determinism within a request is not consistency across requests. A rewrite linter (B) can work as a coat but concedes the generation problem few-shot fixes at the root. max_tokens (D) is unrelated to stylistic convention.",
+    "tags": ["temperature-trap", "few-shot", "normalization"]
+  },
+  {
+    "id": "q-d3-cg-006",
+    "domain": "prompt-engineering",
+    "scenario": "code-generation",
+    "taskStatement": "3.1",
+    "difficulty": "hard",
+    "question": "Your dependency-audit tool has Claude extract each library's name, version, and license from README files into a schema where all three fields are required strings. Audits reveal confident but wrong licenses—\"MIT\" appearing for libraries whose READMEs never mention a license. Legal is alarmed. What is the underlying cause and fix?",
+    "options": [
+      {"id": "A", "text": "The model was trained on mostly-MIT code; add a system prompt warning that MIT is overrepresented and should be double-checked."},
+      {"id": "B", "text": "Requiring \"license\" when many READMEs omit it forces invention; make it [\"string\",\"null\"], instruct null when unstated, and route nulls to a license-lookup step."},
+      {"id": "C", "text": "Increase the extraction context window so the model reads more of each README and finds the license text it is missing."},
+      {"id": "D", "text": "Add a retry loop that re-extracts whenever the license equals MIT, since that value is the most suspicious."}
+    ],
+    "correctAnswer": "B",
+    "explanation": "A required field with no source data makes the model invent a plausible value—MIT is simply the most plausible license. Nullable typing plus an explicit \"null if not stated\" instruction stops the fabrication, and nulls can feed a deterministic lookup. Prompt warnings (A) treat the symptom while the schema still demands an answer. More context (C) cannot reveal text that does not exist. Retrying on MIT (D) re-runs the same impossible requirement and penalizes genuinely MIT-licensed libraries.",
+    "tags": ["required-fields", "nullable", "null-handling", "fail-fast"]
+  },
+  {
+    "id": "q-d3-mar-001",
+    "domain": "prompt-engineering",
+    "scenario": "multi-agent-research",
+    "taskStatement": "3.1",
+    "difficulty": "medium",
+    "question": "In a hub-and-spoke research system, subagents return findings through a tool_use schema with fields for claim, source_title, and page_number. The coordinator never sees malformed JSON, yet the final report cites page numbers that don't exist in the sources. The team lead proposes tightening the schema's type constraints further. Will that help?",
+    "options": [
+      {"id": "A", "text": "Yes; adding integer range constraints on page_number will reject out-of-range citations during generation."},
+      {"id": "B", "text": "Yes, if source_title also gets a minLength constraint so the model is forced to be precise about provenance."},
+      {"id": "C", "text": "No; the fix is raising temperature so the model explores sources more thoroughly before citing."},
+      {"id": "D", "text": "No; schemas guarantee structure, not truth—fabricated citations need semantic checks, such as verifying each cited page against the source document."}
+    ],
+    "correctAnswer": "D",
+    "explanation": "This is the schema-fixes-syntax-not-sense boundary: a fabricated page number is a perfectly type-valid integer, so no structural constraint can catch it—you need verification against the actual sources. Range constraints (A) only reject numbers beyond the document length, missing the common case of plausible-but-wrong pages. minLength on titles (B) constrains characters, not correctness. Raising temperature (C) increases variability and has no connection to citation fidelity.",
+    "tags": ["schema-syntax-not-sense", "confidence-calibration"]
+  },
+  {
+    "id": "q-d3-mar-002",
+    "domain": "prompt-engineering",
+    "scenario": "multi-agent-research",
+    "taskStatement": "3.1",
+    "difficulty": "hard",
+    "question": "A research pipeline extracts contract terms for a due-diligence report. Many agreements have amendments: the original states a 60-day termination notice, a 2023 amendment changes it to 30 days. The current schema has a single \"termination_notice_days\" field, and analysts complain they can't tell which document a value came from or reconstruct the term's history. What schema redesign is correct?",
+    "options": [
+      {"id": "A", "text": "Keep the single field but instruct the model to always prefer the most recent amendment's value."},
+      {"id": "B", "text": "Add a second field, \"original_termination_notice_days\", so both the first and latest values are captured."},
+      {"id": "C", "text": "Model the term as an array of objects, each holding value, source document, and effective_date, so original terms are never overwritten and full history is preserved."},
+      {"id": "D", "text": "Run a separate extraction per document and let the report-writing agent reconcile conflicting values at synthesis time."}
+    ],
+    "correctAnswer": "C",
+    "explanation": "Amended documents call for an array of {value, source, effective_date}: nothing is overwritten, provenance is explicit, and analysts can reconstruct the timeline. Latest-value-wins (A) destroys history and provenance—exactly what analysts are asking for. Two fixed fields (B) breaks on the second amendment and still omits sources and dates. Deferring to synthesis (D) pushes a structured-data problem onto a prose-generating step, where reconciliation is unauditable and lossy.",
+    "tags": ["required-fields", "schema-syntax-not-sense", "normalization"]
+  },
+  {
+    "id": "q-d3-mar-003",
+    "domain": "prompt-engineering",
+    "scenario": "multi-agent-research",
+    "taskStatement": "3.3",
+    "difficulty": "medium",
+    "question": "A literature-review subagent extracts the full author list from each paper's citation block, validated against a schema requiring at least one author object with given and family names. Citations reading \"Tanaka et al.\" keep failing validation, and the retry loop—which appends the validation error—runs to exhaustion on them. What should the architect conclude?",
+    "options": [
+      {"id": "A", "text": "The retries fail because the missing co-authors are not in the source; these cases must fail fast and route to a metadata lookup or human step."},
+      {"id": "B", "text": "The error messages appended on retry are too terse; richer error text will let the model recover the remaining author names."},
+      {"id": "C", "text": "The retry budget is too small for hard citations; raising it from 3 to 15 attempts will let the model converge."},
+      {"id": "D", "text": "The schema's minimum-authors constraint should be raised so the model knows multiple authors are expected."}
+    ],
+    "correctAnswer": "A",
+    "explanation": "\"Et al.\" literally elides the information being demanded—no retry strategy can extract facts absent from the source, so the loop must detect missing-data failures and fail fast to a lookup or human path. Richer errors (B) and bigger budgets (C) both assume the model can recover data it was never given; they only add cost and latency. Raising the minimum (D) increases the pressure to fabricate author names, making the output worse, not better.",
+    "tags": ["retry-format-not-facts", "fail-fast", "null-handling"]
+  },
+  {
+    "id": "q-d3-mar-004",
+    "domain": "prompt-engineering",
+    "scenario": "multi-agent-research",
+    "taskStatement": "3.4",
+    "difficulty": "easy",
+    "question": "Your research platform ingests 8,000 newly published papers every Sunday night and pre-computes structured summaries that analysts browse starting Monday morning. The job currently streams through the real-time Messages API. Finance flags the cost. What is the right move?",
+    "options": [
+      {"id": "A", "text": "Cache the system prompt so repeated instructions are cheaper, but stay on the real-time API for reliability."},
+      {"id": "B", "text": "Move the Sunday job to the Batch API: 50% cheaper, and the 24-hour completion window finishes long before analysts arrive Monday."},
+      {"id": "C", "text": "Keep real-time but downgrade to a smaller model for all summaries to offset the cost."},
+      {"id": "D", "text": "Split the job across seven nights so each real-time run is smaller and cheaper per night."}
+    ],
+    "correctAnswer": "B",
+    "explanation": "A weekly bulk job with a roughly 8-hour deadline is squarely a Batch API workload—half price with a 24-hour window that the Sunday-to-Monday gap easily accommodates. Prompt caching (A) helps but leaves the 2x real-time premium on every output token. A smaller model (C) trades summary quality to dodge a pricing decision. Splitting across nights (D) changes when tokens are spent, not how many or at what rate—total cost is unchanged.",
+    "tags": ["batch-api", "real-time", "sla"]
+  },
+  {
+    "id": "q-d3-mar-005",
+    "domain": "prompt-engineering",
+    "scenario": "multi-agent-research",
+    "taskStatement": "3.2",
+    "difficulty": "medium",
+    "question": "A subagent extracts study metadata including sample_size and study_end_date. Spot checks show that when a preprint omits its end date, the model supplies a plausible one—usually a few months after the start date—and reviewers cannot distinguish these from real dates. Which intervention addresses this directly?",
+    "options": [
+      {"id": "A", "text": "Have a second model cross-examine each extraction and flag dates that look synthetic."},
+      {"id": "B", "text": "Drop study_end_date from the schema entirely since it cannot be trusted."},
+      {"id": "C", "text": "Add few-shot examples of correctly extracted dates so the model learns the right date formats."},
+      {"id": "D", "text": "Make the field nullable and instruct explicitly: \"return null if the end date is not stated in the document\"—models default to plausible values without this permission."}
+    ],
+    "correctAnswer": "D",
+    "explanation": "Models hallucinate plausible values when a schema implies an answer should exist; an explicit \"return null if not stated\" instruction with a nullable type gives the model a correct way to express absence. A verifier model (A) adds an inference layer to detect a problem the prompt can prevent—coat, not root. Deleting the field (B) loses real data present in most papers. Format-focused few-shot (C) misses the issue: the dates are well-formatted, they are just invented.",
+    "tags": ["null-handling", "nullable", "root-not-coat"]
+  },
+  {
+    "id": "q-d3-mar-006",
+    "domain": "prompt-engineering",
+    "scenario": "multi-agent-research",
+    "taskStatement": "3.5",
+    "difficulty": "hard",
+    "question": "Your research pipeline attaches confidence scores to extracted fields and auto-publishes findings above 90%, queueing the rest for analysts. Validation on a mixed corpus showed 95% accuracy for auto-published fields. After adding clinical-trial PDFs as a new source type, analysts find frequent errors in auto-published dosage fields despite high confidence. What process gap allowed this?",
+    "options": [
+      {"id": "A", "text": "The 90% threshold is universally too low for medical content and should be raised to 99% across all sources."},
+      {"id": "B", "text": "Auto-publishing is inherently unsafe for research output; every field should have been human-reviewed from the start."},
+      {"id": "C", "text": "Calibration was never validated for the new document type; thresholds must be re-validated per document type and per field whenever a new source class is introduced."},
+      {"id": "D", "text": "Confidence should have been averaged across all fields in a document so single-field noise could not trigger publication."}
+    ],
+    "correctAnswer": "C",
+    "explanation": "Confidence calibration is segment-specific: scores validated on one corpus say nothing about a new document type, so onboarding clinical PDFs required fresh per-type, per-field validation before auto-publishing dosage data. A blanket 99% threshold (A) punishes well-calibrated segments to compensate for one unvalidated one. Reviewing everything (B) is the over-correction distractor that forfeits calibration's value. Document-level averaging (D) dilutes the per-field signal that makes selective automation possible.",
+    "tags": ["confidence-calibration", "schema-syntax-not-sense"]
+  },
+  {
+    "id": "q-d3-dp-001",
+    "domain": "prompt-engineering",
+    "scenario": "developer-productivity",
+    "taskStatement": "3.1",
+    "difficulty": "easy",
+    "question": "An internal tool classifies commit messages into [\"feature\",\"bugfix\",\"refactor\",\"docs\"] for sprint analytics. Commits about infrastructure, security patches, and dependency bumps get mislabeled into whichever category seems closest, and the team keeps debating which new enum values to add. What is the sustainable schema pattern?",
+    "options": [
+      {"id": "A", "text": "Add \"other\" to the enum together with a \"classification_detail\" free-text field, and mine that field periodically to decide which categories deserve promotion."},
+      {"id": "B", "text": "Add \"infrastructure\", \"security\", and \"dependencies\" now, and keep appending values as new commit themes appear."},
+      {"id": "C", "text": "Let the model output any label it wants and cluster the labels weekly with an embedding model."},
+      {"id": "D", "text": "Constrain commits at authoring time with a commit-message template so only the four categories ever occur."}
+    ],
+    "correctAnswer": "A",
+    "explanation": "The catch-all pattern keeps the enum stable for analytics while \"other\" plus a detail field absorbs novel cases and generates evidence for deliberate enum growth. Reactive enum expansion (B) restarts the same debate at every new theme. Free labels plus clustering (C) replaces a guaranteed vocabulary with an extra ML pipeline and unstable categories. A commit template (D) shifts the burden onto every developer and breaks immediately on the existing commit history.",
+    "tags": ["enum-catch-all", "normalization"]
+  },
+  {
+    "id": "q-d3-dp-002",
+    "domain": "prompt-engineering",
+    "scenario": "developer-productivity",
+    "taskStatement": "3.2",
+    "difficulty": "medium",
+    "question": "A standup-summary bot extracts blocker descriptions from Slack threads. Engineers write the same blocker many ways—\"waiting on infra\", \"blocked by Infra team\", \"infra dependency\"—and the dashboard treats each as a distinct blocker, ruining the counts. The bot already runs at temperature 0. What should you add to the prompt?",
+    "options": [
+      {"id": "A", "text": "An instruction to \"normalize all blocker names\" so the model knows consistency matters."},
+      {"id": "B", "text": "Two or three few-shot pairs mapping varied phrasings like \"waiting on infra\" to the canonical label \"infra-dependency\" used by the dashboard."},
+      {"id": "C", "text": "Nothing; temperature 0 will converge on consistent labels once the bot has seen enough threads."},
+      {"id": "D", "text": "A maximum length constraint on the blocker field so the model produces terser, more uniform strings."}
+    ],
+    "correctAnswer": "B",
+    "explanation": "Normalization is taught by demonstration: a few input-to-output pairs showing messy phrasings collapsing into the dashboard's canonical labels reliably establish the convention. A bare \"normalize\" instruction (A) leaves the target vocabulary undefined—description without examples. Temperature 0 (C) is already on and cannot unify different inputs; the model has no memory across threads to \"converge\". Length limits (D) shorten strings without making \"infra\" and \"Infra team\" identical.",
+    "tags": ["normalization", "few-shot", "temperature-trap"]
+  },
+  {
+    "id": "q-d3-dp-003",
+    "domain": "prompt-engineering",
+    "scenario": "developer-productivity",
+    "taskStatement": "3.4",
+    "difficulty": "easy",
+    "question": "Your platform team generates a monthly engineering-health report: Claude analyzes ~25,000 PRs, incidents, and review threads, and the deck is presented at the first-Friday all-hands. The job runs via real-time API calls over six hours on the last day of the month. Which change best fits the workload?",
+    "options": [
+      {"id": "A", "text": "Parallelize the real-time calls across more workers so the six-hour job finishes in one hour."},
+      {"id": "B", "text": "Move the run earlier in the month so partial data reduces the volume processed at month-end."},
+      {"id": "C", "text": "Submit the month-end workload to the Batch API for a 50% discount; the 24-hour window is irrelevant to a report read days later."},
+      {"id": "D", "text": "Stream results into the deck live during the all-hands so no precomputation is needed at all."}
+    ],
+    "correctAnswer": "C",
+    "explanation": "Monthly bulk analysis consumed days later has no latency requirement, making it a textbook Batch API job: half the cost, and the 24-hour no-SLA window is harmless. Parallelizing real-time calls (A) optimizes a latency metric nobody is waiting on while keeping full price. Processing partial data early (B) changes the report's correctness, not its economics. Live streaming during the meeting (D) maximizes latency sensitivity and cost for an audience that wants a finished deck.",
+    "tags": ["batch-api", "real-time", "sla"]
+  },
+  {
+    "id": "q-d3-dp-004",
+    "domain": "prompt-engineering",
+    "scenario": "developer-productivity",
+    "taskStatement": "3.1",
+    "difficulty": "medium",
+    "question": "A ticket-enrichment bot extracts \"estimated_effort_days\" from Jira descriptions into a schema where the field is a required number, because \"the roadmap tool can't handle empty cells\". Most tickets never state an estimate, yet the bot always emits one, and PMs have started trusting these invented numbers. What should the architect change?",
+    "options": [
+      {"id": "A", "text": "Keep the field required but add the instruction \"only output an estimate you are highly confident in\"."},
+      {"id": "B", "text": "Add a retry loop that rejects estimates not matching Fibonacci story-point conventions."},
+      {"id": "C", "text": "Fine-tune on historical tickets so invented estimates at least correlate with real effort."},
+      {"id": "D", "text": "Make the field type [\"number\",\"null\"] with \"return null if no estimate is stated\", and fix the roadmap tool to render empty cells rather than letting the schema force fabrication."}
+    ],
+    "correctAnswer": "D",
+    "explanation": "The downstream tool's limitation was solved by making the model lie: a required numeric field with no source value guarantees invention. Nullable typing plus explicit null instruction fixes extraction at the root; the rendering gap belongs to the roadmap tool. Confidence phrasing (A) cannot override a schema that demands a number. Fibonacci validation (B) makes fabricated numbers look more legitimate. Fine-tuning (C) invests heavily in producing better-disguised fiction instead of truthful absence.",
+    "tags": ["required-fields", "nullable", "null-handling", "root-not-coat"]
+  },
+  {
+    "id": "q-d3-dp-005",
+    "domain": "prompt-engineering",
+    "scenario": "developer-productivity",
+    "taskStatement": "3.3",
+    "difficulty": "hard",
+    "question": "An onboarding bot extracts runbook steps from wiki pages into a strict schema: ordered steps, each with command and expected_output. Validation failures trigger retries with the error appended. Telemetry shows flat-vs-nested step errors recover in two attempts, but pages whose runbooks omit expected outputs retry forever and time out, blocking the whole ingestion run. What is the correct redesign?",
+    "options": [
+      {"id": "A", "text": "Classify failures: keep error-appending retries for structural errors, make expected_output nullable, and fail fast to a content-gap report when source pages omit the data."},
+      {"id": "B", "text": "Increase the timeout so slow-converging pages get enough retry attempts to eventually pass validation."},
+      {"id": "C", "text": "Soften the schema to accept any free-form step text, eliminating validation failures across both clusters."},
+      {"id": "D", "text": "Run all retries at temperature 0 so each attempt is deterministic and the loop cannot oscillate."}
+    ],
+    "correctAnswer": "A",
+    "explanation": "The two failure clusters need different treatment: structural errors are format problems retries genuinely fix, while absent expected outputs are missing facts—nullable typing plus fail-fast reporting stops infinite loops and surfaces the documentation gap. Longer timeouts (B) give impossible extractions more time to stay impossible. Gutting the schema (C) trades both guarantees away to hide one failure mode. Temperature 0 (D) makes each futile retry identical, which if anything guarantees the loop never escapes.",
+    "tags": ["retry-format-not-facts", "fail-fast", "nullable"]
+  },
+  {
+    "id": "q-d3-ci-001",
+    "domain": "prompt-engineering",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "3.4",
+    "difficulty": "medium",
+    "question": "Your platform team is consolidating all Claude usage onto the Batch API after a 50% cost win on nightly jobs. Their migration list includes the PR risk-assessment step that runs as a required check and blocks merge until it returns. Developers typically wait 2-4 minutes for it today. Should this step migrate?",
+    "options": [
+      {"id": "A", "text": "Yes; batch results often return much faster than 24 hours, so most PRs will be unaffected."},
+      {"id": "B", "text": "No; a blocking pre-merge check needs synchronous real-time calls—the Batch API offers no completion SLA inside its 24-hour window, which could stall merges for hours."},
+      {"id": "C", "text": "Yes, if the team adds aggressive polling and a 10-minute fallback that auto-approves the merge when results are late."},
+      {"id": "D", "text": "No; the step should instead run nightly in batch over all open PRs so results are precomputed before anyone merges."}
+    ],
+    "correctAnswer": "B",
+    "explanation": "Batch trades latency guarantees for price: there is no SLA within the 24-hour window, which is unacceptable for a check developers actively wait on—blocking pre-merge steps must stay synchronous. \"Often faster\" (A) is not a guarantee, and tail latency is exactly what blocks merges. Auto-approving on timeout (C) converts a cost optimization into a hole in the risk gate. Nightly precomputation (D) assesses stale diffs; the risk is in the code being merged now, not last night's version.",
+    "tags": ["real-time", "batch-api", "sla"]
+  },
+  {
+    "id": "q-d3-ci-002",
+    "domain": "prompt-engineering",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "3.4",
+    "difficulty": "easy",
+    "question": "After each nightly regression run, a job sends ~3,000 failing test logs to Claude for root-cause grouping, producing a triage report engineers read when they start work the next day. It currently uses real-time API calls and finishes around 3 a.m. What is the most cost-effective change?",
+    "options": [
+      {"id": "A", "text": "Submit the logs as a Batch API job after the regression run; the 50% discount applies and results easily land before the workday starts."},
+      {"id": "B", "text": "Keep real-time calls but truncate each log so fewer input tokens are billed per failure."},
+      {"id": "C", "text": "Move to real-time calls during business hours when engineers can monitor the job for errors."},
+      {"id": "D", "text": "Group logs into one giant real-time request so per-request overhead disappears."}
+    ],
+    "correctAnswer": "A",
+    "explanation": "A nightly report consumed the next morning has hours of latency slack—precisely the Batch API profile, cutting token cost in half with no user-visible difference. Truncating logs (B) saves some input tokens but risks dropping the stack-trace lines root-cause grouping depends on. Daytime real-time runs (C) add human supervision to a job that needs none and delays the report. One giant request (D) hits context limits and still pays full real-time rates.",
+    "tags": ["batch-api", "sla", "real-time"]
+  },
+  {
+    "id": "q-d3-ci-003",
+    "domain": "prompt-engineering",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "3.4",
+    "difficulty": "hard",
+    "question": "Build artifacts flow into your compliance scanner continuously, around the clock, and policy requires every artifact's AI-generated license summary within 30 hours of arrival. The team is split: half want per-artifact real-time calls for safety; half want one daily batch at midnight. What architecture meets the SLA at the lowest cost?",
+    "options": [
+      {"id": "A", "text": "Per-artifact real-time calls; a 30-hour SLA is too risky to entrust to a no-SLA batch mechanism."},
+      {"id": "B", "text": "One batch at midnight; every artifact waits at most 24 hours to be submitted, which is inside the 30-hour policy."},
+      {"id": "C", "text": "Real-time for artifacts arriving during business hours and a single nightly batch for the rest."},
+      {"id": "D", "text": "Accumulate arrivals and submit a batch every 6 hours; worst case is roughly 6 hours queueing plus the 24-hour batch window, fitting the 30-hour SLA at 50% cost."}
+    ],
+    "correctAnswer": "D",
+    "explanation": "Continuous arrival with a 30-hour SLA is the periodic-batch pattern: submitting every 6 hours bounds the worst case at about 6 + 24 = 30 hours while keeping the full batch discount. Real-time everywhere (A) pays double for latency the policy never asks for. A single midnight batch (B) fails the math—an artifact arriving just after midnight can wait ~24 hours to submit plus up to 24 in the window, breaching 30. The hybrid (C) adds complexity and still overspends on daytime traffic.",
+    "tags": ["batch-api", "sla", "real-time"]
+  },
+  {
+    "id": "q-d3-ci-004",
+    "domain": "prompt-engineering",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "3.1",
+    "difficulty": "medium",
+    "question": "A deployment pipeline asks Claude to produce a JSON release-risk verdict that a downstream script parses. The script crashes weekly on stray markdown fences or truncated JSON. After switching the call to tool_use with a schema, parsing failures hit zero. What residual risk should the pipeline still defend against, and how?",
+    "options": [
+      {"id": "A", "text": "None; once schema validation passes, the verdict can be trusted end to end."},
+      {"id": "B", "text": "Schema drift over time; re-randomize field ordering periodically so the parser stays robust."},
+      {"id": "C", "text": "Semantically wrong verdicts—e.g., a \"low\" risk label on a breaking change—so keep policy checks like migration detection as independent gates."},
+      {"id": "D", "text": "Latency spikes from schema-constrained decoding; pre-warm the model before each deploy."}
+    ],
+    "correctAnswer": "C",
+    "explanation": "tool_use eliminated the syntax failures, but schemas cannot guarantee the verdict is right—a structurally perfect \"low risk\" on a breaking change is the remaining danger, so deterministic policy gates must stay. Declaring full trust (A) is exactly the schema-fixes-syntax-not-sense trap. Field ordering (B) is irrelevant to JSON object parsing and \"re-randomizing\" defends nothing. Decoding latency (D) is not the documented risk class here, and pre-warming is not a real mitigation for correctness.",
+    "tags": ["schema-syntax-not-sense", "root-not-coat"]
+  },
+  {
+    "id": "q-d3-ci-005",
+    "domain": "prompt-engineering",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "3.3",
+    "difficulty": "medium",
+    "question": "Your release job has Claude generate a structured changelog from merged PR titles and descriptions. Schema validation fails in two ways: (1) the \"breaking_changes\" array arrives as a comma-joined string, and (2) some PRs have empty descriptions, so required summary fields can't be grounded. The job currently retries both cases identically, five times each. How should it distinguish them?",
+    "options": [
+      {"id": "A", "text": "Case 1 is a format error—retry with the validation error appended and expect quick recovery; case 2 is missing source data—fail fast and flag the PRs needing human-written descriptions."},
+      {"id": "B", "text": "Both are validation failures; the loop should treat them identically but with exponential backoff to reduce wasted attempts."},
+      {"id": "C", "text": "Case 1 should fail fast since arrays are hard to repair; case 2 should retry because the model can infer summaries from PR titles alone."},
+      {"id": "D", "text": "Neither should retry; all validation failures in CI should page the release manager immediately."}
+    ],
+    "correctAnswer": "A",
+    "explanation": "Retry format, not facts: a string-instead-of-array error is mechanical and self-heals in 2-3 attempts when the validation message is fed back, while empty descriptions mean the grounding data simply does not exist—retrying invites fabricated summaries, so fail fast and request real descriptions. Uniform backoff (B) still burns retries on impossible cases. Option C inverts the rule and asks the model to invent summaries from thin titles. Paging on every failure (D) ignores the cheap automatic fix for the format cluster.",
+    "tags": ["retry-format-not-facts", "fail-fast"]
+  },
+  {
+    "id": "q-d3-sde-001",
+    "domain": "prompt-engineering",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "3.1",
+    "difficulty": "easy",
+    "question": "An invoice-processing team moves extraction to tool_use with a strict JSON schema and announces \"extraction errors are solved\" because parse failures dropped from 6% to zero. A month later, accounts payable reports paying several invoices with incorrect amounts that passed validation. What did the team misunderstand?",
+    "options": [
+      {"id": "A", "text": "The schema needed stricter numeric constraints, such as multiple-of-0.01 on currency fields, to catch the wrong amounts."},
+      {"id": "B", "text": "tool_use schemas only run on the first generation; validation must also be applied to retries."},
+      {"id": "C", "text": "Schemas guarantee well-formed output, not correct values; wrong or fabricated amounts are semantic errors that need separate verification."},
+      {"id": "D", "text": "The team should have lowered temperature alongside the schema to remove the remaining errors."}
+    ],
+    "correctAnswer": "C",
+    "explanation": "Schema fixes syntax, not sense: tool_use eliminated malformed JSON, but a wrong amount is a perfectly schema-valid number, so semantic checks (totals cross-checks, source verification) are still required. Decimal constraints (A) validate precision, not whether the figure matches the invoice. Option B is invented mechanics—the schema constrains every generation. Temperature 0 (D) affects sampling variability and cannot make an extracted value match the document.",
+    "tags": ["schema-syntax-not-sense", "math-consistency"]
+  },
+  {
+    "id": "q-d3-sde-002",
+    "domain": "prompt-engineering",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "3.1",
+    "difficulty": "medium",
+    "question": "You are designing the schema for extracting purchase orders. The PM insists every field—including \"discount_code\", which appears on perhaps a third of POs—be marked required, arguing \"required fields make the model look harder for the value\". How should you respond?",
+    "options": [
+      {"id": "A", "text": "Agree; required fields increase extraction recall, and missing codes can be filtered out downstream."},
+      {"id": "B", "text": "Push back: required is only for fields present on every document; requiring discount_code will make the model invent codes when none exist—type it [\"string\",\"null\"] instead."},
+      {"id": "C", "text": "Compromise by making the field required but adding \"unknown\" as an allowed string value."},
+      {"id": "D", "text": "Agree, but pair the required field with a confidence score so invented codes can be caught later."}
+    ],
+    "correctAnswer": "B",
+    "explanation": "Required means always present—on documents that lack the field, a required constraint doesn't make the model search harder, it makes the model fabricate. Nullable typing is the correct expression of \"sometimes absent\". Option A repeats the PM's misconception; downstream filtering can't distinguish real codes from invented ones. The \"unknown\" sentinel (C) is a string smuggling null semantics and pollutes the type. Confidence scores (D) try to detect a fabrication the schema design itself is causing.",
+    "tags": ["required-fields", "nullable", "schema-syntax-not-sense"]
+  },
+  {
+    "id": "q-d3-sde-003",
+    "domain": "prompt-engineering",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "3.5",
+    "difficulty": "medium",
+    "question": "Your pipeline extracts line items and an invoice total from supplier PDFs. Occasionally the model's line items don't sum to the total it reports, and finance has demanded human review—but reviewing all 12,000 monthly invoices is unaffordable. How do you give finance the safety they want at minimum review cost?",
+    "options": [
+      {"id": "A", "text": "Sample 5% of invoices randomly for review and extrapolate error rates to the rest."},
+      {"id": "B", "text": "Ask the model to double-check its arithmetic in a second pass before returning the extraction."},
+      {"id": "C", "text": "Have reviewers check only invoices above a monetary threshold, since large invoices carry the most risk."},
+      {"id": "D", "text": "Extract both a calculated_total (model sums the line items) and the stated_total printed on the invoice, and route to human review only when the two disagree."}
+    ],
+    "correctAnswer": "D",
+    "explanation": "The two-totals pattern turns the document into its own checksum: extracting calculated_total and stated_total and reviewing only mismatches concentrates human effort exactly where an inconsistency is proven. Random sampling (A) measures error rates but lets specific wrong invoices through unreviewed. A self-check pass (B) relies on the same model grading itself with no independent signal. Monetary thresholds (C) reviews big invoices that are mostly fine and ignores small ones that are wrong.",
+    "tags": ["math-consistency", "confidence-calibration"]
+  },
+  {
+    "id": "q-d3-sde-004",
+    "domain": "prompt-engineering",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "3.2",
+    "difficulty": "easy",
+    "question": "A product-catalog extraction pulls \"country_of_origin\" from supplier spec sheets. Many sheets omit it, yet the output always contains a believable country—often matching the supplier's address. QA cannot tell real extractions from guesses. What single prompt/schema change most directly stops this?",
+    "options": [
+      {"id": "A", "text": "Make the field nullable and instruct: \"return null if the country of origin is not explicitly stated in the document\"."},
+      {"id": "B", "text": "Add the supplier's address to the prompt context so the model's guesses become more accurate."},
+      {"id": "C", "text": "Require the model to also output a quote snippet, and accept whatever country it pairs with any quote."},
+      {"id": "D", "text": "Run extraction twice and accept the country only when both runs agree."}
+    ],
+    "correctAnswer": "A",
+    "explanation": "Models fill silence with plausible values; an explicit \"null if not stated\" instruction on a nullable field is the documented remedy because it legitimizes absence as an answer. Feeding the address (B) improves the quality of guesses while keeping them guesses—the goal is no guess at all. Quote snippets (C) help only if you verify them; as stated, the model can pair a fabricated country with an unrelated quote. Double-running (D) fails because plausible hallucinations are repeatable, so both runs often agree on the same wrong country.",
+    "tags": ["null-handling", "nullable"]
+  },
+  {
+    "id": "q-d3-sde-005",
+    "domain": "prompt-engineering",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "3.1",
+    "difficulty": "medium",
+    "question": "An HR-document extractor classifies leave requests with an enum: [\"vacation\",\"sick\",\"parental\",\"bereavement\"]. A new sabbatical program, jury duty, and military leave all surface in production, each silently mapped to \"vacation\". Compliance needs every request categorized truthfully today, and the enum governs payroll codes so it can't churn weekly. What do you ship?",
+    "options": [
+      {"id": "A", "text": "Immediately add sabbatical, jury-duty, and military values, accepting payroll-code churn as the cost of accuracy."},
+      {"id": "B", "text": "Map unrecognized leave types to null so payroll codes are never wrong, and reconcile nulls manually each cycle."},
+      {"id": "C", "text": "Add an \"other\" enum value plus a \"leave_type_detail\" text field; unrecognized types are flagged truthfully now, and the detail data drives deliberate enum additions later."},
+      {"id": "D", "text": "Keep the enum and add a system-prompt rule that the model must refuse to classify unfamiliar leave types."}
+    ],
+    "correctAnswer": "C",
+    "explanation": "The catch-all pattern meets both constraints: \"other\" is truthful immediately, the _detail field preserves the specific type for compliance and payroll routing, and accumulated details justify careful enum changes on payroll's schedule. Immediate enum churn (A) destabilizes payroll codes every time a new program launches. Null (B) erases the information compliance needs—the type is known, just not enumerated. A refusal rule (D) turns classifiable requests into pipeline failures rather than data.",
+    "tags": ["enum-catch-all", "null-handling", "schema-syntax-not-sense"]
+  },
+  {
+    "id": "q-d3-sde-006",
+    "domain": "prompt-engineering",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "3.1",
+    "difficulty": "hard",
+    "question": "A lease-abstraction service extracts rent from commercial leases. A flagship account's lease sets rent at $40,000/month, a 2022 amendment raises it to $44,000, and a 2024 COVID-relief rider temporarily reduces it to $38,000 through 2025. The current schema's single \"monthly_rent\" field holds 38000, and the client's auditors reject the abstract for losing the contractual baseline. Which redesign satisfies the audit?",
+    "options": [
+      {"id": "A", "text": "Keep monthly_rent as the current effective value and add a free-text \"history_notes\" field summarizing prior amounts."},
+      {"id": "B", "text": "Extract only from the original lease, since amendments and riders are secondary documents outside the abstract's scope."},
+      {"id": "C", "text": "Add fields original_rent and current_rent so both the baseline and today's value are captured."},
+      {"id": "D", "text": "Represent rent as an array of {value, source, effective_date} entries—one per original, amendment, and rider—so no value overwrites another and the full contractual timeline is auditable."}
+    ],
+    "correctAnswer": "D",
+    "explanation": "Amended documents demand the array-of-{value, source, effective_date} pattern: all three rent states survive with provenance, and auditors can reconstruct what applies in any period. Free-text history notes (A) are unqueryable and unverifiable—structure exists precisely so audits don't parse prose. Ignoring amendments (B) abstracts a rent the parties no longer pay. Two fixed fields (C) loses the middle amendment, the temporary nature of the rider, and every source/date the auditors asked about.",
+    "tags": ["schema-syntax-not-sense", "required-fields", "normalization"]
+  },
+  {
+    "id": "q-d3-sde-007",
+    "domain": "prompt-engineering",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "3.2",
+    "difficulty": "medium",
+    "question": "A retail catalog pipeline extracts fabric composition from product pages. The same material arrives as \"cotton blend\", \"Cotton Blend\", \"COTTON-BLEND\", and \"blend of cotton\", breaking the deduplication job. The pipeline already runs at temperature 0 and the engineer is confused that variation persists. What explains it, and what fixes it?",
+    "options": [
+      {"id": "A", "text": "Temperature 0 is being overridden by top_p; setting top_p to 0 as well will lock the format."},
+      {"id": "B", "text": "Temperature 0 only makes outputs deterministic per input—different page phrasings still yield different forms; add 2-3 few-shot pairs mapping variants to one canonical form."},
+      {"id": "C", "text": "The model lacks domain knowledge of fabrics; add a glossary of textile terms to the system prompt."},
+      {"id": "D", "text": "The extraction needs a larger model; format consistency scales with model capability."}
+    ],
+    "correctAnswer": "B",
+    "explanation": "Temperature 0 makes each call deterministic, but determinism per input is not consistency across inputs—each source phrasing deterministically yields its own variant. Few-shot input-to-output pairs showing variants collapsing to one canonical form teach the normalization directly. The top_p theory (A) misdiagnoses a cross-input problem as a sampling problem. A glossary (C) adds knowledge the model already has—it recognizes the fabric, it just hasn't been shown the target format. Model size (D) doesn't define a canonical form either.",
+    "tags": ["temperature-trap", "few-shot", "normalization"]
+  },
+  {
+    "id": "q-d3-sde-008",
+    "domain": "prompt-engineering",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "3.2",
+    "difficulty": "medium",
+    "question": "Your document classifier distinguishes \"invoice\" from \"credit_note\" from \"statement\". Accuracy is 99% on clean cases but drops to 70% on credit notes formatted like invoices with negative totals—the model calls them invoices. You can afford four few-shot examples. How should you compose them?",
+    "options": [
+      {"id": "A", "text": "Devote the examples to invoice-styled credit notes (and one near-miss true invoice), each with a one-line rationale citing the cues—negative totals, \"credit\" references—that decide the label."},
+      {"id": "B", "text": "Use one prototypical example of each class plus one random document, keeping coverage balanced across categories."},
+      {"id": "C", "text": "Use four prototypical credit notes so the model strengthens its overall notion of that class."},
+      {"id": "D", "text": "Replace examples with a rule: \"if total is negative, classify as credit_note\", which covers the failing pattern explicitly."}
+    ],
+    "correctAnswer": "A",
+    "explanation": "Few-shot examples earn their tokens on the cases the model gets wrong: ambiguous invoice-styled credit notes, with rationales that name the deciding cues, plus a contrastive near-miss so the boundary is visible from both sides. Balanced prototypes (B) re-teach the 99% the model already has. Four typical credit notes (C) don't resemble the failing disguised ones. A bare rule (D) is description over demonstration and breaks on credit notes that state positive amounts with \"credit\" wording.",
+    "tags": ["few-shot", "normalization"]
+  },
+  {
+    "id": "q-d3-sde-009",
+    "domain": "prompt-engineering",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "3.3",
+    "difficulty": "hard",
+    "question": "A KYC pipeline extracts director names and birthdates from corporate registry scans. The retry loop appends schema-validation errors and retries up to eight times. Monitoring shows date-format failures (DD/MM vs ISO) succeed by attempt 2, but scans where the birthdate region is illegible consume all eight attempts and then emit a date that validates—and is wrong. Compliance is now citing fabricated birthdates. What is the architectural failure?",
+    "options": [
+      {"id": "A", "text": "The retry count is too high; capping at three attempts would have prevented the model from converging on a fabrication."},
+      {"id": "B", "text": "Validation is too lax; adding a plausible-date-range check would have rejected the fabricated birthdates."},
+      {"id": "C", "text": "The loop retries facts as if they were format: illegible source data must be detected and failed fast to manual review—pressure to eventually pass validation produced schema-valid fabrications."},
+      {"id": "D", "text": "The model should output its chain of thought during retries so reviewers can see when it starts guessing."}
+    ],
+    "correctAnswer": "C",
+    "explanation": "Retry format, not facts: repeated retries against an unreadable source don't recover data—they teach the model that only a validating answer ends the loop, so it eventually invents one. Illegibility is a missing-information condition requiring fail-fast escalation. Fewer attempts (A) reduces exposure but leaves the category error intact—attempt 3 can fabricate too. Range checks (B) can't reject a fabricated date that is perfectly plausible. Exposed reasoning (D) is a forensic aid, not a control; the fabrication still reaches the pipeline.",
+    "tags": ["retry-format-not-facts", "fail-fast", "schema-syntax-not-sense"]
+  },
+  {
+    "id": "q-d3-sde-010",
+    "domain": "prompt-engineering",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "3.4",
+    "difficulty": "easy",
+    "question": "Your extraction platform serves two workloads: (1) insurance adjusters upload accident reports and need structured fields within minutes while the claimant is on the phone, and (2) a remediation project must re-extract 2 million archived claims over the next quarter. How should each workload call the API?",
+    "options": [
+      {"id": "A", "text": "Both via Batch API; the discount matters at this scale and adjusters can refresh until results arrive."},
+      {"id": "B", "text": "Real-time for the on-call adjuster uploads; Batch API for the archive remediation, which has no urgency and earns the 50% discount."},
+      {"id": "C", "text": "Both via real-time API with the archive throttled to off-peak hours to manage load."},
+      {"id": "D", "text": "Batch for adjuster uploads to control costs; real-time for the archive so the quarter-long project finishes faster."}
+    ],
+    "correctAnswer": "B",
+    "explanation": "Match the mechanism to the latency requirement: a phone-call workflow needs sub-minute synchronous responses (real-time), while a quarter-long backfill is the ideal batch workload—50% cheaper with a 24-hour window that is irrelevant at that timescale. Batching adjuster uploads (A) leaves a human waiting on a no-SLA queue. All-real-time (C) pays double for 2 million claims nobody is waiting on. Option D inverts both workloads' actual requirements.",
+    "tags": ["batch-api", "real-time", "sla"]
+  },
+  {
+    "id": "q-d3-sde-011",
+    "domain": "prompt-engineering",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "3.5",
+    "difficulty": "hard",
+    "question": "You are rolling out confidence-gated automation for a document extraction service handling utility bills, tax forms, and handwritten receipts. The plan: model emits field-level confidence; fields above 90% auto-post, the rest queue for humans. Before going live, what validation step is essential, and why?",
+    "options": [
+      {"id": "A", "text": "Verify the overall corpus accuracy exceeds 90% so the threshold and the accuracy figure are aligned."},
+      {"id": "B", "text": "Confirm the model emits one confidence number per document, since field-level scores are too noisy to gate on."},
+      {"id": "C", "text": "Pilot with humans reviewing 100% of fields for a quarter, then switch the gate on if no errors are found."},
+      {"id": "D", "text": "Measure how well confidence predicts accuracy separately for each document type and each field—handwritten receipts may be badly calibrated even if utility bills are excellent—and only enable auto-posting for validated segments."}
+    ],
+    "correctAnswer": "D",
+    "explanation": "Confidence gates are only as good as their calibration, and calibration varies by segment: per-document-type, per-field validation is required because a 90% score on handwritten receipts may not mean what it means on utility bills. Aggregate accuracy (A) conflates a corpus statistic with the calibration of the score itself and hides weak segments. Document-level scores (B) reverse the guidance—field-level granularity is the point. A 100%-review pilot with a binary switch (C) ends in all-or-nothing automation instead of enabling exactly the segments that proved trustworthy.",
+    "tags": ["confidence-calibration", "math-consistency"]
+  }
+]

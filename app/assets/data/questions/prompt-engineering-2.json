@@ -1,0 +1,1830 @@
+[
+  {
+    "id": "q2-d4-sde-001",
+    "domain": "prompt-engineering",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "4.3",
+    "difficulty": "easy",
+    "question": "You extract metadata from invoices into JSON. The model occasionally returns malformed JSON with a trailing comma or an unescaped quote, breaking your downstream parser. Which approach most reliably eliminates these JSON syntax errors?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Set a low temperature so the model is more careful about syntax."
+      },
+      {
+        "id": "B",
+        "text": "Add the instruction \"return only valid JSON with no trailing commas\" to the prompt."
+      },
+      {
+        "id": "C",
+        "text": "Define a tool with an input_schema and have the model call it, so the API enforces schema-valid JSON output."
+      },
+      {
+        "id": "D",
+        "text": "Wrap the model output in a try/except and re-prompt with the raw text on every parse failure."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "tool_use with a JSON schema constrains the model's output structurally, so the API returns schema-valid JSON and eliminates syntax errors like trailing commas and bad escaping. Prompt instructions (B) reduce but never eliminate syntax errors. Low temperature (A) does not guarantee well-formed JSON. Re-prompting on failure (D) is a costly band-aid that tool_use makes unnecessary.",
+    "tags": [
+      "tool-use",
+      "json-schema",
+      "schema-syntax-not-sense"
+    ]
+  },
+  {
+    "id": "q2-d4-sde-002",
+    "domain": "prompt-engineering",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "4.3",
+    "difficulty": "medium",
+    "question": "Your tool_use extraction of purchase orders returns syntactically perfect JSON, but reviewers find line-item amounts summed into the wrong total field and a tax value placed in the subtotal field. What does this reveal about tool_use with a JSON schema?",
+    "options": [
+      {
+        "id": "A",
+        "text": "The schema must be malformed; regenerate it until the values land correctly."
+      },
+      {
+        "id": "B",
+        "text": "Raising max_tokens will give the model room to compute totals correctly."
+      },
+      {
+        "id": "C",
+        "text": "Switching tool_choice from \"auto\" to \"any\" will correct the field placement."
+      },
+      {
+        "id": "D",
+        "text": "tool_use guarantees schema-valid syntax but not semantic correctness; values can still be wrong or misplaced."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "tool_use enforces that output conforms to the schema's shape and types, but it does not verify that values are semantically correct. A number can be valid JSON and still be the wrong number or in the wrong field. Fixing this requires semantic validation (e.g., recomputing totals), not schema regeneration (A), a tool_choice change (C), or more tokens (B).",
+    "tags": [
+      "tool-use",
+      "schema-syntax-not-sense",
+      "calculated-vs-stated",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d4-sde-003",
+    "domain": "prompt-engineering",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "4.3",
+    "difficulty": "medium",
+    "question": "You extract contact details from resumes. Some resumes omit a phone number, but your schema marks \"phone\" as required. The model now invents plausible-looking phone numbers to satisfy the requirement. What is the best fix?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Make the \"phone\" field nullable/optional so the model can omit it when the source lacks one."
+      },
+      {
+        "id": "B",
+        "text": "Add a prompt line: \"do not make up phone numbers\" while keeping the field required."
+      },
+      {
+        "id": "C",
+        "text": "Lower the temperature so the model is less creative about fabricating numbers."
+      },
+      {
+        "id": "D",
+        "text": "Keep it required so the model is forced to locate the number that must be present."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "A required field with no source value pressures the model to fabricate. Making the field nullable/optional lets it legitimately return null, eliminating the incentive to invent data. A prompt caveat (B) fights the structural pressure the schema creates. Temperature (C) does not remove the requirement. Keeping it required (D) is the root cause and assumes data that may simply be absent.",
+    "tags": [
+      "nullable-fields",
+      "json-schema",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d4-sde-004",
+    "domain": "prompt-engineering",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "4.3",
+    "difficulty": "medium",
+    "question": "You classify lab reports into a \"test_category\" enum. New assay types keep appearing that fit none of the fixed values, and the model jams them into the nearest wrong category. Which schema design handles novel categories without losing structure?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Drop the enum and accept any free-text category string."
+      },
+      {
+        "id": "B",
+        "text": "Add an \"other\" enum value plus a free-text detail field, and an \"unclear\" value for ambiguous cases."
+      },
+      {
+        "id": "C",
+        "text": "Re-deploy with an expanded enum each time a new assay type is observed in production."
+      },
+      {
+        "id": "D",
+        "text": "Force tool_choice to \"any\" so the model must pick from the existing enum."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "An \"other\" value with a detail string absorbs novel cases without forcing a wrong choice, and an \"unclear\" value handles genuine ambiguity — together they make the enum extensible and honest. Free text (A) destroys the consistency routing depends on. Endless enum expansion (C) always lags reality. Forcing tool_choice \"any\" (D) still leaves no valid value for the new type.",
+    "tags": [
+      "enum-catch-all",
+      "json-schema",
+      "ambiguous-cases"
+    ]
+  },
+  {
+    "id": "q2-d4-sde-005",
+    "domain": "prompt-engineering",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "4.4",
+    "difficulty": "easy",
+    "question": "To catch arithmetic errors in extracted invoices, you want the pipeline to flag when an invoice's line items don't add up to its stated total. What extraction design best enables this self-correction check?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Re-run the extraction three times and take the most common total."
+      },
+      {
+        "id": "B",
+        "text": "Instruct the model to double-check its arithmetic before returning the total."
+      },
+      {
+        "id": "C",
+        "text": "Extract both a calculated_total (summed from line items) and the stated_total, then flag any discrepancy in code."
+      },
+      {
+        "id": "D",
+        "text": "Raise the effort level so the model computes totals more carefully."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "Extracting calculated_total alongside stated_total turns a hidden inconsistency into an explicit, code-checkable comparison. A self-check instruction (B) is unverifiable and unreliable. Majority voting (A) does not detect that the source total itself disagrees with the line items. Higher effort (D) may help arithmetic but provides no discrepancy signal.",
+    "tags": [
+      "calculated-vs-stated",
+      "conflict-detected",
+      "schema-syntax-not-sense"
+    ]
+  },
+  {
+    "id": "q2-d4-sde-006",
+    "domain": "prompt-engineering",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "4.4",
+    "difficulty": "hard",
+    "question": "An insurance-claim document is missing the policy number entirely. Your validation requires a policy number, so the pipeline retries the extraction with the validation error appended. After several retries it still fails. What is the correct conclusion?",
+    "options": [
+      {
+        "id": "A",
+        "text": "The retry feedback wasn't specific enough; append a more detailed error message and retry again."
+      },
+      {
+        "id": "B",
+        "text": "Lower the temperature so the model stops omitting the field."
+      },
+      {
+        "id": "C",
+        "text": "Switch to a larger context window so the model can find the policy number."
+      },
+      {
+        "id": "D",
+        "text": "Retries cannot recover information that is simply absent from the source — fail fast and route for human review."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "Retry-with-error-feedback fixes format and structural mistakes the model can correct, but it cannot conjure data that isn't in the source. When required information is genuinely absent, retrying wastes cost and latency — recognize it and fail fast. More detailed errors (A), a bigger context window (C), and lower temperature (B) cannot add missing facts.",
+    "tags": [
+      "fail-fast-absent-info",
+      "retry-feedback",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d4-sde-007",
+    "domain": "prompt-engineering",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "4.4",
+    "difficulty": "medium",
+    "question": "Your extractor returns JSON that fails schema validation because a date is in the wrong format and a required array is missing. You append the specific validation error and retry. Why is this likely to succeed where it failed for an absent policy number?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Format and structural errors are correctable from the source content; the model can fix them given the specific error."
+      },
+      {
+        "id": "B",
+        "text": "Retries succeed for any validation failure regardless of cause, so the policy-number case will also resolve eventually."
+      },
+      {
+        "id": "C",
+        "text": "The date and array errors are random noise that disappears on a second sampling."
+      },
+      {
+        "id": "D",
+        "text": "Schema validation errors are always cheaper to retry than semantic ones, so they always succeed."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "Format/structural errors arise from how the model rendered information that IS present, so a specific error message lets it correct the rendering. Absent information is fundamentally different — there is nothing to render. Retries are not universally effective (B); these errors aren't random noise (C); and cost framing (D) misstates why one case succeeds and the other doesn't.",
+    "tags": [
+      "retry-feedback",
+      "fail-fast-absent-info",
+      "schema-syntax-not-sense"
+    ]
+  },
+  {
+    "id": "q2-d4-sde-008",
+    "domain": "prompt-engineering",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "4.2",
+    "difficulty": "easy",
+    "question": "Your extraction prompt for financial filings has detailed instructions, but output formatting is inconsistent across documents — sometimes nested, sometimes flat, sometimes with extra commentary. Detailed instructions alone haven't fixed it. What technique most reliably produces consistent, actionable output?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Add more emphatic instructions like \"ALWAYS use this exact structure.\""
+      },
+      {
+        "id": "B",
+        "text": "Provide 2–4 few-shot examples demonstrating the exact output format on varied documents."
+      },
+      {
+        "id": "C",
+        "text": "Set temperature to 0 so the format becomes deterministic."
+      },
+      {
+        "id": "D",
+        "text": "Ask the model to explain its formatting choices after each extraction."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "When detailed instructions alone produce inconsistent output, few-shot examples are the most effective technique — they demonstrate the target format concretely so the model generalizes it across documents. Louder instructions (A) rarely outperform a worked example. Temperature 0 (C) makes outputs repeatable, not correctly formatted. Post-hoc explanations (D) add tokens without fixing format.",
+    "tags": [
+      "few-shot",
+      "format-demonstration"
+    ]
+  },
+  {
+    "id": "q2-d4-sde-009",
+    "domain": "prompt-engineering",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "4.2",
+    "difficulty": "medium",
+    "question": "Your few-shot extractor for academic papers handles inline citations well but fails on papers that use end-of-document bibliographies. Adding one more inline-citation example didn't help. What is the best improvement?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Tell the model \"handle all citation styles\" without adding examples."
+      },
+      {
+        "id": "B",
+        "text": "Add ten more inline-citation examples to reinforce the pattern."
+      },
+      {
+        "id": "C",
+        "text": "Add a few-shot example showing a bibliography-style document so the model generalizes to both structures."
+      },
+      {
+        "id": "D",
+        "text": "Increase max_tokens so the model can read the whole bibliography."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "Few-shot examples should show varied document structures so the model generalizes beyond the cases it has seen. Demonstrating a bibliography-style document teaches the model to handle that structure. More inline examples (B) reinforce a structure that already works. A bare instruction (A) lacks the demonstration few-shot provides. Token count (D) isn't the constraint.",
+    "tags": [
+      "few-shot",
+      "generalization",
+      "ambiguous-cases"
+    ]
+  },
+  {
+    "id": "q2-d4-sde-010",
+    "domain": "prompt-engineering",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "4.2",
+    "difficulty": "medium",
+    "question": "Extracting party names from contracts, the model hallucinates plausible-but-absent counterparties when a contract is vague about who the second party is. Which few-shot strategy best reduces this?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Provide examples that only show clean, unambiguous contracts to set a strong baseline."
+      },
+      {
+        "id": "B",
+        "text": "Lower the temperature to make the model more conservative."
+      },
+      {
+        "id": "C",
+        "text": "Remove all examples and rely on a strict instruction not to hallucinate."
+      },
+      {
+        "id": "D",
+        "text": "Provide an example of an ambiguous contract where the correct output leaves the second party null rather than guessing."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "Demonstrating ambiguous-case handling — including when the right answer is to leave a field null — teaches the model to abstain instead of fabricating, which reduces hallucination in extraction. Clean-only examples (A) never model abstention. Removing examples (C) discards the most effective lever. Temperature (B) doesn't teach the model what to do with ambiguity.",
+    "tags": [
+      "few-shot",
+      "ambiguous-cases",
+      "nullable-fields"
+    ]
+  },
+  {
+    "id": "q2-d4-sde-011",
+    "domain": "prompt-engineering",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "4.3",
+    "difficulty": "medium",
+    "question": "Source dates in your invoices appear as \"03/04/25\", \"March 4, 2025\", and \"2025-03-04\". Your strict schema requires ISO 8601. What is the best way to get consistent normalized dates?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Include explicit format-normalization rules in the prompt alongside the strict schema (e.g., output all dates as YYYY-MM-DD)."
+      },
+      {
+        "id": "B",
+        "text": "Rely on the schema's date format alone and assume the model will infer the conversion."
+      },
+      {
+        "id": "C",
+        "text": "Reject any document whose dates aren't already ISO 8601."
+      },
+      {
+        "id": "D",
+        "text": "Forbid the model from interpreting ambiguous dates and require it to copy them verbatim."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "A strict schema constrains the output shape, but normalization across messy source formats needs explicit rules in the prompt telling the model how to convert. Relying on the schema alone (B) leaves ambiguous formats (is 03/04 March or April?) unresolved. Rejecting non-ISO inputs (C) defeats the purpose of extraction. Verbatim copying (D) abandons normalization.",
+    "tags": [
+      "format-normalization",
+      "json-schema"
+    ]
+  },
+  {
+    "id": "q2-d4-sde-012",
+    "domain": "prompt-engineering",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "4.3",
+    "difficulty": "medium",
+    "question": "Your extraction tool is one of several tools available to the model. You want the model to call the extract_metadata tool first on this request, but still allow normal tool selection on follow-up turns. Which tool_choice is correct?",
+    "options": [
+      {
+        "id": "A",
+        "text": "tool_choice \"auto\", accepting that the model may instead return text."
+      },
+      {
+        "id": "B",
+        "text": "tool_choice {\"type\":\"tool\",\"name\":\"extract_metadata\"} to force that specific tool, then let later turns choose."
+      },
+      {
+        "id": "C",
+        "text": "tool_choice \"any\", forcing some tool call but not necessarily extract_metadata."
+      },
+      {
+        "id": "D",
+        "text": "tool_choice \"none\" so the model returns text you can parse yourself."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "A forced tool choice {\"type\":\"tool\",\"name\":\"extract_metadata\"} compels exactly that tool on this turn; subsequent turns can revert to auto. \"auto\" (A) may return text and won't guarantee the call. \"any\" (C) forces a tool but could pick the wrong one. \"none\" (D) blocks tools entirely, defeating structured extraction.",
+    "tags": [
+      "tool-choice",
+      "forced-tool",
+      "tool-use"
+    ]
+  },
+  {
+    "id": "q2-d4-sde-013",
+    "domain": "prompt-engineering",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "4.4",
+    "difficulty": "hard",
+    "question": "A financial filing states a revenue figure in the summary that contradicts the figure in the detailed table. You want the pipeline to surface this rather than silently pick one. What extraction design is best?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Extract a single revenue field and trust whichever value the model selects."
+      },
+      {
+        "id": "B",
+        "text": "Instruct the model to always prefer the table value and overwrite the summary."
+      },
+      {
+        "id": "C",
+        "text": "Extract both values plus a conflict_detected boolean the model sets true when sources disagree."
+      },
+      {
+        "id": "D",
+        "text": "Retry extraction until the model returns a single consistent revenue figure."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "Capturing both values and a conflict_detected boolean makes inconsistent source data explicit so a human or rule can adjudicate. A single field (A) hides the conflict. A fixed precedence rule (B) may discard the correct value and masks the disagreement. Retrying (D) can't reconcile a contradiction that exists in the source itself.",
+    "tags": [
+      "conflict-detected",
+      "calculated-vs-stated",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d4-sde-014",
+    "domain": "prompt-engineering",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "4.5",
+    "difficulty": "medium",
+    "question": "You must extract metadata from 80,000 archived contracts for a one-time compliance audit due in three weeks. There is no real-time user waiting. Which processing approach is most appropriate?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Real-time Messages API calls so you can monitor each extraction live."
+      },
+      {
+        "id": "B",
+        "text": "Batch processing only if you can guarantee completion within 5 minutes."
+      },
+      {
+        "id": "C",
+        "text": "Real-time calls behind a queue with status polling to mimic batching."
+      },
+      {
+        "id": "D",
+        "text": "The Message Batches API, for 50% cost savings on a non-blocking, latency-tolerant workload."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "A large, non-blocking, latency-tolerant extraction with a three-week horizon is the ideal Batches API use case: 50% cost savings with up to a 24h window and no latency SLA. Real-time calls (A, C) forgo the savings for latency the workload doesn't need. Expecting 5-minute completion (B) misunderstands the batch latency model.",
+    "tags": [
+      "batch-api",
+      "batch-no-sla"
+    ]
+  },
+  {
+    "id": "q2-d4-sde-015",
+    "domain": "prompt-engineering",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "4.5",
+    "difficulty": "hard",
+    "question": "In a batch run of 50,000 medical records, 1,200 requests failed: some because the document exceeded size limits, others due to transient errors. How should you handle the rerun efficiently?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Resubmit only the failed requests by their custom_id, and chunk the oversized documents before resubmitting those."
+      },
+      {
+        "id": "B",
+        "text": "Resubmit the entire 50,000-record batch to be safe."
+      },
+      {
+        "id": "C",
+        "text": "Switch all 50,000 to real-time calls to avoid future batch failures."
+      },
+      {
+        "id": "D",
+        "text": "Discard the failures since most records succeeded."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "custom_id lets you identify exactly which requests failed and resubmit only those, and oversized documents need chunking before they'll succeed. Resubmitting all 50,000 (B) wastes cost and re-processes successes. Moving everything to real-time (C) discards the 50% savings unnecessarily. Discarding failures (D) leaves the audit incomplete.",
+    "tags": [
+      "custom-id",
+      "batch-api"
+    ]
+  },
+  {
+    "id": "q2-d4-sde-016",
+    "domain": "prompt-engineering",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "4.5",
+    "difficulty": "easy",
+    "question": "Before launching a 200,000-document batch extraction, your prompt is producing inconsistent field mappings on a few test docs. What should you do first?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Launch the full batch and analyze the inconsistencies in the results afterward."
+      },
+      {
+        "id": "B",
+        "text": "Refine the prompt on a small representative sample until output is consistent, then batch the full volume."
+      },
+      {
+        "id": "C",
+        "text": "Split the batch into 24h windows to give the model more time per document."
+      },
+      {
+        "id": "D",
+        "text": "Increase max_tokens so the model has room to map every field."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Iterating on a representative sample before committing to large-volume batch processing catches prompt problems cheaply — a bad prompt run over 200,000 docs wastes the entire batch. Launching first (A) bakes the inconsistency into the whole run. Time windows (C) don't change per-doc behavior. max_tokens (D) isn't the cause of inconsistent mappings.",
+    "tags": [
+      "sample-then-batch",
+      "batch-api"
+    ]
+  },
+  {
+    "id": "q2-d4-cs-001",
+    "domain": "prompt-engineering",
+    "scenario": "customer-support",
+    "taskStatement": "4.1",
+    "difficulty": "medium",
+    "question": "A support bot flags tickets where the customer's described behavior contradicts the product's documented behavior. Reviewers complain it flags too many false positives. The current instruction is \"check that the customer's description is accurate.\" What revision best reduces false positives?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Tell the model to flag fewer tickets overall."
+      },
+      {
+        "id": "B",
+        "text": "Add \"be conservative and only flag high-confidence contradictions.\""
+      },
+      {
+        "id": "C",
+        "text": "Replace it with explicit criteria: \"flag a ticket only when the described behavior directly contradicts the documented behavior.\""
+      },
+      {
+        "id": "D",
+        "text": "Lower the temperature so flagging becomes more consistent."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "Vague instructions like \"check that it's accurate\" invite over-flagging; an explicit categorical criterion — flag only on a direct contradiction with documented behavior — sharply narrows what counts and reduces false positives. \"Be conservative\" / \"high-confidence\" (B) and \"flag fewer\" (A) are vague exhortations that don't define the boundary. Temperature (D) changes consistency, not the criterion.",
+    "tags": [
+      "explicit-criteria",
+      "false-positives",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d4-cs-002",
+    "domain": "prompt-engineering",
+    "scenario": "customer-support",
+    "taskStatement": "4.1",
+    "difficulty": "medium",
+    "question": "Your team tried adding \"only report high-confidence issues\" and \"be conservative\" to a support-quality classifier to cut false positives, but precision barely improved. Why didn't these instructions work, and what does?",
+    "options": [
+      {
+        "id": "A",
+        "text": "They needed to be in all caps to be effective."
+      },
+      {
+        "id": "B",
+        "text": "The model can't follow negative instructions, so rephrase them positively."
+      },
+      {
+        "id": "C",
+        "text": "Confidence instructions only work when paired with temperature 0."
+      },
+      {
+        "id": "D",
+        "text": "Vague confidence/conservatism instructions don't define the decision boundary; explicit categorical criteria do."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "\"Be conservative\" and \"high-confidence\" don't tell the model what specifically qualifies, so they don't reliably improve precision. The fix is explicit categorical criteria that define exactly when to report. Caps (A) and temperature pairing (C) don't supply the missing boundary. The issue is vagueness, not negation (B).",
+    "tags": [
+      "explicit-criteria",
+      "false-positives",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d4-cs-003",
+    "domain": "prompt-engineering",
+    "scenario": "customer-support",
+    "taskStatement": "4.1",
+    "difficulty": "hard",
+    "question": "A support-triage system has five auto-tag categories. Four are accurate, but the \"billing fraud\" tag has a very high false-positive rate, and agents have started ignoring all five tags as a result. You can't immediately fix the fraud prompt. What is the best immediate action?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Temporarily disable the billing-fraud tag while you improve its prompt, preserving trust in the four accurate tags."
+      },
+      {
+        "id": "B",
+        "text": "Keep all five tags live and tell agents to trust their judgment on which to believe."
+      },
+      {
+        "id": "C",
+        "text": "Add \"be conservative\" to the fraud prompt and leave it running."
+      },
+      {
+        "id": "D",
+        "text": "Lower the confidence threshold on all five tags uniformly."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "A high-false-positive category erodes trust in the accurate ones; temporarily disabling it restores agent confidence in the four that work while you fix the fraud prompt offline. Leaving it live (B, C) keeps undermining trust. Uniformly lowering thresholds (D) degrades the four working tags to patch one.",
+    "tags": [
+      "disable-category",
+      "false-positives",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d4-cs-004",
+    "domain": "prompt-engineering",
+    "scenario": "customer-support",
+    "taskStatement": "4.1",
+    "difficulty": "medium",
+    "question": "You're defining severity levels for a support-escalation classifier. The current prompt says \"use your judgment to assign low, medium, or high severity.\" Escalations are wildly inconsistent. What change best stabilizes them?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Tell the model to lean toward lower severity to avoid over-escalating."
+      },
+      {
+        "id": "B",
+        "text": "Define explicit severity criteria with a concrete example ticket for each level (low/medium/high)."
+      },
+      {
+        "id": "C",
+        "text": "Increase the effort level so the model deliberates more about severity."
+      },
+      {
+        "id": "D",
+        "text": "Add the word \"carefully\" before \"assign severity.\""
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "\"Use your judgment\" leaves severity undefined. Explicit criteria with a concrete example per level give the model a shared rubric, stabilizing assignments. Biasing toward low severity (A) trades one inconsistency for systematic under-escalation. More effort (C) and \"carefully\" (D) don't supply the missing definitions.",
+    "tags": [
+      "severity-criteria",
+      "explicit-criteria"
+    ]
+  },
+  {
+    "id": "q2-d4-cs-005",
+    "domain": "prompt-engineering",
+    "scenario": "customer-support",
+    "taskStatement": "4.2",
+    "difficulty": "easy",
+    "question": "Your support-reply generator produces inconsistent tone and sometimes omits the required apology-plus-next-step structure, despite detailed instructions. Which approach best yields consistently formatted, actionable replies?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Add a stern instruction: \"ALWAYS apologize and ALWAYS give a next step.\""
+      },
+      {
+        "id": "B",
+        "text": "Set temperature to 0 to lock the tone."
+      },
+      {
+        "id": "C",
+        "text": "Provide 2–4 few-shot example replies demonstrating the exact tone and apology-plus-next-step structure."
+      },
+      {
+        "id": "D",
+        "text": "Ask the model to grade its own reply before sending."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "When detailed instructions alone are inconsistent, few-shot examples are the most effective way to get consistently formatted, actionable output — they demonstrate the tone and structure concretely. Emphatic instructions (A) rarely close the gap. Temperature 0 (B) yields repeatability, not the right structure. Self-grading (D) doesn't fix the generation.",
+    "tags": [
+      "few-shot",
+      "format-demonstration"
+    ]
+  },
+  {
+    "id": "q2-d4-cs-006",
+    "domain": "prompt-engineering",
+    "scenario": "customer-support",
+    "taskStatement": "4.3",
+    "difficulty": "easy",
+    "question": "You route tickets by extracting a structured JSON object (category, urgency, customer_sentiment). You need this JSON to be reliably schema-valid for an automated router. What is the most reliable mechanism?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Set temperature to 0 to make the JSON deterministic."
+      },
+      {
+        "id": "B",
+        "text": "Ask for JSON in the prompt and parse whatever comes back."
+      },
+      {
+        "id": "C",
+        "text": "Request markdown and convert it to JSON downstream."
+      },
+      {
+        "id": "D",
+        "text": "Define a tool with a JSON schema and have the model call it."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "tool_use with a JSON schema is the most reliable way to get schema-compliant output, eliminating JSON syntax errors before they reach the router. Prompting for JSON (B) leaves syntax errors possible. Markdown round-tripping (C) adds a fragile conversion step. Temperature (A) doesn't enforce schema validity.",
+    "tags": [
+      "tool-use",
+      "json-schema"
+    ]
+  },
+  {
+    "id": "q2-d4-cs-007",
+    "domain": "prompt-engineering",
+    "scenario": "customer-support",
+    "taskStatement": "4.5",
+    "difficulty": "easy",
+    "question": "Each night you generate a CSAT-trend report by summarizing the day's resolved tickets. The report is read the next morning; nothing blocks on it. Which API choice best fits?",
+    "options": [
+      {
+        "id": "A",
+        "text": "The Message Batches API, which suits overnight, latency-tolerant reporting at 50% lower cost."
+      },
+      {
+        "id": "B",
+        "text": "Real-time Messages API so the report is ready the instant the day ends."
+      },
+      {
+        "id": "C",
+        "text": "Real-time calls with retries to guarantee sub-minute latency."
+      },
+      {
+        "id": "D",
+        "text": "Whichever is faster on the night of the run, decided dynamically."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "An overnight report nobody waits on is the textbook batch use case — 50% savings with up to a 24h window and no need for a latency SLA. Real-time (B, C) pays full price for latency the workflow does not need. Choosing dynamically by speed (D) adds needless complexity when the use case clearly matches batch processing.",
+    "tags": [
+      "batch-api",
+      "batch-no-sla"
+    ]
+  },
+  {
+    "id": "q2-d4-cs-008",
+    "domain": "prompt-engineering",
+    "scenario": "customer-support",
+    "taskStatement": "4.4",
+    "difficulty": "medium",
+    "question": "A support-tag classifier produces findings agents frequently dismiss as wrong, but you can't tell which pattern is misfiring. What design change best enables systematic false-positive analysis?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Tell the model to be more conservative so fewer findings are dismissed."
+      },
+      {
+        "id": "B",
+        "text": "Have the model add a detected_pattern field to each finding identifying which rule triggered it."
+      },
+      {
+        "id": "C",
+        "text": "Remove the finding explanations to reduce noise."
+      },
+      {
+        "id": "D",
+        "text": "Increase temperature so the model varies its findings."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "A detected_pattern field on each finding lets you group dismissed findings by the pattern that fired, pinpointing which rule is the false-positive source. \"Be conservative\" (A) is vague and provides no diagnostic signal. Removing explanations (C) destroys the information you need. Temperature (D) just adds randomness.",
+    "tags": [
+      "detected-pattern",
+      "false-positives",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d4-cs-009",
+    "domain": "prompt-engineering",
+    "scenario": "customer-support",
+    "taskStatement": "4.2",
+    "difficulty": "medium",
+    "question": "For a refund-decision assistant, you want few-shot examples that don't just show the output but help the model choose correctly between approve and deny on borderline cases. What makes the examples most effective?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Show only the final decision label for each example to keep them short."
+      },
+      {
+        "id": "B",
+        "text": "Use only clear-cut approve and deny cases so the boundary is obvious."
+      },
+      {
+        "id": "C",
+        "text": "Include examples that show the reasoning for why approve was chosen over a plausible deny (and vice versa)."
+      },
+      {
+        "id": "D",
+        "text": "Provide twenty label-only examples to maximize coverage."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "Targeted examples that demonstrate the reasoning for choosing one action over a plausible alternative teach the model the decision boundary on borderline cases, not just the output shape. Label-only examples (A, D) don't reveal why. Clear-cut-only cases (B) never exercise the boundary where the model actually struggles.",
+    "tags": [
+      "few-shot",
+      "ambiguous-cases",
+      "confidence-self-report"
+    ]
+  },
+  {
+    "id": "q2-d4-cg-001",
+    "domain": "prompt-engineering",
+    "scenario": "code-generation",
+    "taskStatement": "4.6",
+    "difficulty": "hard",
+    "question": "A pull request touches 18 files in the payments-reconciliation service. Reviewing them all in one combined pass gives uneven output: thorough notes on a few files, shallow remarks on the rest, clear defects overlooked, and self-contradicting calls — condemning a construct in one file while waving through the very same code in another file of the same PR. How should you reshape the review?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Break it into focused passes: review each file on its own for local problems, then do a separate integration pass that traces data flow across files."
+      },
+      {
+        "id": "B",
+        "text": "Mandate that engineers chop big PRs into 3-4 file chunks before the automated review even starts."
+      },
+      {
+        "id": "C",
+        "text": "Move to a larger-context, higher-tier model so all 18 files can get proper attention in a single pass."
+      },
+      {
+        "id": "D",
+        "text": "Run the full-PR review three separate times and surface only the issues that show up in at least two runs."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "Focused passes counter attention dilution: per-file review keeps the depth consistent, and a dedicated integration pass catches the cross-file problems. Forcing engineers to split PRs just pushes the burden onto them. A bigger context window doesn't repair attention quality, and a two-of-three consensus filter buries genuine bugs that only one pass happens to catch.",
+    "tags": [
+      "multi-pass-review",
+      "per-file-pass",
+      "exam-style"
+    ]
+  },
+  {
+    "id": "q2-d4-cg-002",
+    "domain": "prompt-engineering",
+    "scenario": "code-generation",
+    "taskStatement": "4.6",
+    "difficulty": "hard",
+    "question": "After Claude generates a complex function, you ask the same model, in the same session, to review its own work for subtle bugs. It rarely finds anything. What better catches subtle issues?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Ask it to self-review again with stronger instructions to be critical."
+      },
+      {
+        "id": "B",
+        "text": "Raise the temperature so the self-review explores more possibilities."
+      },
+      {
+        "id": "C",
+        "text": "Turn on extended thinking and re-ask the same session to review itself."
+      },
+      {
+        "id": "D",
+        "text": "Have an independent review instance with no prior reasoning context examine the function."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "A model in the same session retains the reasoning context from generation, so it's less likely to question its own decisions. An independent instance with no prior context evaluates the code fresh and catches subtle issues that self-review and extended thinking miss. Stronger self-review instructions (A), extended thinking in-session (C), and temperature (B) don't remove the self-review blind spot.",
+    "tags": [
+      "self-review-limit",
+      "independent-review",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d4-cg-003",
+    "domain": "prompt-engineering",
+    "scenario": "code-generation",
+    "taskStatement": "4.1",
+    "difficulty": "medium",
+    "question": "A code-review bot flags comments as \"inaccurate\" too aggressively, eroding developer trust. The instruction is \"check that comments are accurate.\" Which explicit criterion best reduces false positives?",
+    "options": [
+      {
+        "id": "A",
+        "text": "\"Flag a comment only when the behavior it claims directly contradicts what the code actually does.\""
+      },
+      {
+        "id": "B",
+        "text": "\"Be conservative and only flag comments you're confident about.\""
+      },
+      {
+        "id": "C",
+        "text": "\"Flag any comment that could possibly be misleading.\""
+      },
+      {
+        "id": "D",
+        "text": "\"Re-read each comment twice before deciding.\""
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "\"Check that comments are accurate\" is vague and over-triggers. An explicit categorical criterion — flag only when the claimed behavior contradicts the actual code behavior — defines exactly what qualifies and cuts false positives. \"Be conservative\" (B) is vague; \"could possibly be misleading\" (C) widens the net; re-reading (D) doesn't change the criterion.",
+    "tags": [
+      "explicit-criteria",
+      "false-positives",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d4-cg-004",
+    "domain": "prompt-engineering",
+    "scenario": "code-generation",
+    "taskStatement": "4.2",
+    "difficulty": "medium",
+    "question": "Your code-review prompt produces vague comments like \"this could be improved.\" You want findings that are actionable. Which few-shot example format best demonstrates the target output?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Examples showing only the line number and a one-word label."
+      },
+      {
+        "id": "B",
+        "text": "Examples showing each finding with location, issue, severity, and a suggested fix."
+      },
+      {
+        "id": "C",
+        "text": "Examples that restate the code without commentary."
+      },
+      {
+        "id": "D",
+        "text": "A single example with a long prose paragraph per finding."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Few-shot examples that demonstrate the full actionable format — location, issue, severity, and suggested fix — teach the model to produce reviews developers can act on. Line-plus-label (A) and code-only (C) drop the detail that makes a finding actionable. A single prose example (D) neither shows the structured fields nor gives enough varied demonstrations.",
+    "tags": [
+      "few-shot",
+      "format-demonstration",
+      "severity-criteria"
+    ]
+  },
+  {
+    "id": "q2-d4-cg-005",
+    "domain": "prompt-engineering",
+    "scenario": "code-generation",
+    "taskStatement": "4.5",
+    "difficulty": "easy",
+    "question": "You auto-generate unit tests for the whole repository every night, with results reviewed each morning. A separate pre-merge check must complete before developers can merge. Which mapping of workflows to APIs is correct?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Both on the Batches API to maximize cost savings."
+      },
+      {
+        "id": "B",
+        "text": "Both on the real-time API to keep latency predictable."
+      },
+      {
+        "id": "C",
+        "text": "Nightly test generation on the Batches API; pre-merge check on the real-time Messages API."
+      },
+      {
+        "id": "D",
+        "text": "Pre-merge on Batches with a real-time fallback if it runs long."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "Nightly test generation is non-blocking and latency-tolerant — ideal for batch (50% savings, up to 24h). The pre-merge check blocks developers and must use the real-time API. Putting the pre-merge check on batch (A, D) risks developers waiting up to 24h with no latency SLA. Real-time for both (B) forgoes savings on the nightly job.",
+    "tags": [
+      "batch-api",
+      "batch-no-sla"
+    ]
+  },
+  {
+    "id": "q2-d4-cg-006",
+    "domain": "prompt-engineering",
+    "scenario": "code-generation",
+    "taskStatement": "4.4",
+    "difficulty": "medium",
+    "question": "Your review pipeline returns findings but developers can't tell which to prioritize, and your dedup step over-merges. You want a calibrated routing signal. What addition helps most?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Lower the temperature so findings become more uniform."
+      },
+      {
+        "id": "B",
+        "text": "Tell the model to report fewer findings overall."
+      },
+      {
+        "id": "C",
+        "text": "Remove severity from findings to simplify routing."
+      },
+      {
+        "id": "D",
+        "text": "Add a verification pass where the model self-reports a confidence level per finding, used to route high-confidence findings differently."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "A verification pass where the model self-reports per-finding confidence gives a calibrated signal you can use to route — surfacing high-confidence findings immediately and queuing low-confidence ones for review. Reporting fewer (B) trades recall blindly. Removing severity (C) discards a routing dimension. Temperature (A) doesn't produce a confidence signal.",
+    "tags": [
+      "confidence-self-report",
+      "multi-pass-review"
+    ]
+  },
+  {
+    "id": "q2-d4-cg-007",
+    "domain": "prompt-engineering",
+    "scenario": "code-generation",
+    "taskStatement": "4.1",
+    "difficulty": "hard",
+    "question": "A static-analysis assistant has six finding categories. Five have good precision; the \"possible race condition\" category fires constantly with mostly false positives, and engineers now skip the whole report. You'll need a week to retune that category's prompt. Best move now?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Disable the race-condition category temporarily so the five reliable categories regain engineer trust."
+      },
+      {
+        "id": "B",
+        "text": "Leave it on but add a banner telling engineers it's noisy."
+      },
+      {
+        "id": "C",
+        "text": "Add \"only report high-confidence races\" and ship it as-is."
+      },
+      {
+        "id": "D",
+        "text": "Raise the global confidence threshold across all six categories."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "One high-false-positive category undermines trust in the five accurate ones. Temporarily disabling it while you improve the prompt restores trust in the working categories. A warning banner (B) doesn't stop the erosion. \"High-confidence\" (C) is a vague patch that leaves it firing. Raising the global threshold (D) degrades the five good categories to fix one.",
+    "tags": [
+      "disable-category",
+      "false-positives",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d4-cg-008",
+    "domain": "prompt-engineering",
+    "scenario": "code-generation",
+    "taskStatement": "4.1",
+    "difficulty": "medium",
+    "question": "You're writing severity definitions for a code-review tool that keeps labeling cosmetic issues as \"critical.\" What best disciplines the severity assignment?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Instruct the model to never use \"critical\" unless it's very sure."
+      },
+      {
+        "id": "B",
+        "text": "Define explicit severity criteria with a concrete code example illustrating each level."
+      },
+      {
+        "id": "C",
+        "text": "Ask the model to reconsider severity after writing each finding."
+      },
+      {
+        "id": "D",
+        "text": "Set temperature to 0 so severity becomes deterministic."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Explicit severity criteria anchored by a concrete code example per level give the model an unambiguous rubric, stopping cosmetic issues from being labeled critical. \"Be very sure\" (A) is vague and doesn't define the levels. Post-hoc reconsideration (C) and temperature 0 (D) don't supply the missing definitions.",
+    "tags": [
+      "severity-criteria",
+      "explicit-criteria"
+    ]
+  },
+  {
+    "id": "q2-d4-mar-001",
+    "domain": "prompt-engineering",
+    "scenario": "multi-agent-research",
+    "taskStatement": "4.6",
+    "difficulty": "hard",
+    "question": "A research agent drafts a literature synthesis and then, in the same session, is asked to critique its own synthesis for weak citations. It defends nearly every claim. What design catches more weak citations?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Enable extended thinking on the same session's self-critique."
+      },
+      {
+        "id": "B",
+        "text": "Re-ask the same session to critique more harshly."
+      },
+      {
+        "id": "C",
+        "text": "Spawn an independent review instance with no prior reasoning context to critique the synthesis."
+      },
+      {
+        "id": "D",
+        "text": "Increase the model's effort level for the self-critique step."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "The drafting agent carries the reasoning that produced the synthesis, so it tends to defend its own decisions. An independent instance with no prior context evaluates citations fresh and catches weaknesses self-critique misses. Harsher self-critique (B), extended thinking in-session (A), and higher effort (D) don't remove the self-review blind spot.",
+    "tags": [
+      "self-review-limit",
+      "independent-review",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d4-mar-002",
+    "domain": "prompt-engineering",
+    "scenario": "multi-agent-research",
+    "taskStatement": "4.6",
+    "difficulty": "hard",
+    "question": "A research orchestrator reviews findings from 12 source documents in one pass and produces contradictory conclusions — endorsing a claim sourced from doc 3 while rejecting the same claim from doc 9. How should you restructure the review?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Limit each research run to 4 documents and tell users to split larger sets."
+      },
+      {
+        "id": "B",
+        "text": "Cram all 12 documents into a single larger-context prompt and ask for more attention."
+      },
+      {
+        "id": "C",
+        "text": "Have the orchestrator review the full set three times and keep only conclusions appearing twice."
+      },
+      {
+        "id": "D",
+        "text": "Analyze each document individually for local findings, then run a separate cross-document integration pass to reconcile claims."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "Reviewing all 12 documents at once dilutes attention and yields contradictory conclusions. Per-document passes give consistent local depth, and a separate integration pass reconciles claims across sources. A bigger context window (B) doesn't fix attention quality. Triple-voting (C) suppresses real findings. Capping document count (A) pushes the work onto users.",
+    "tags": [
+      "multi-pass-review",
+      "per-file-pass"
+    ]
+  },
+  {
+    "id": "q2-d4-mar-003",
+    "domain": "prompt-engineering",
+    "scenario": "multi-agent-research",
+    "taskStatement": "4.5",
+    "difficulty": "easy",
+    "question": "A weekly competitive-intelligence audit summarizes hundreds of articles every Sunday night for a Monday briefing. No one waits on it in real time. Which API fits best, and why?",
+    "options": [
+      {
+        "id": "A",
+        "text": "The Message Batches API — a non-blocking weekly audit is latency-tolerant and earns 50% savings."
+      },
+      {
+        "id": "B",
+        "text": "Real-time API, so the briefing is available the moment the audit kicks off."
+      },
+      {
+        "id": "C",
+        "text": "Real-time API with aggressive parallelism to finish in minutes."
+      },
+      {
+        "id": "D",
+        "text": "Batches only if Anthropic guarantees completion within one hour."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "A weekly, non-blocking audit with overnight lead time matches the Batches API precisely: 50% cost savings with up to 24h and no latency SLA. Real-time approaches (B, C) pay full price for latency the workflow doesn't require. Expecting a one-hour guarantee (D) misreads the batch latency model — there is no latency SLA.",
+    "tags": [
+      "batch-api",
+      "batch-no-sla"
+    ]
+  },
+  {
+    "id": "q2-d4-mar-004",
+    "domain": "prompt-engineering",
+    "scenario": "multi-agent-research",
+    "taskStatement": "4.5",
+    "difficulty": "hard",
+    "question": "Each research sub-task is a multi-turn agentic loop where Claude calls tools, reads results, and calls more tools within a single request. You consider moving these into the Message Batches API for the cost savings. What's the key constraint?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Batches support multi-turn tool calling but cap it at three turns per request."
+      },
+      {
+        "id": "B",
+        "text": "The Batches API processes each request as a single non-interactive turn; it does not support multi-turn tool calling within a request, so agentic loops don't fit."
+      },
+      {
+        "id": "C",
+        "text": "Batches support tool calling only if you set tool_choice to \"any.\""
+      },
+      {
+        "id": "D",
+        "text": "Batches support agentic loops as long as each tool returns within the 24h window."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "The Batches API does not support multi-turn tool calling within a single request — it processes each request as one non-interactive completion. Agentic loops that interleave tool calls and reasoning across turns must run on the real-time API. The options claiming a turn cap (A), a tool_choice unlock (C), or per-tool timing (D) misstate this fundamental limitation.",
+    "tags": [
+      "no-multi-turn-batch",
+      "batch-api",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d4-mar-005",
+    "domain": "prompt-engineering",
+    "scenario": "multi-agent-research",
+    "taskStatement": "4.5",
+    "difficulty": "medium",
+    "question": "You submit research-summary batches that take up to 24h to process and must guarantee any document is summarized within a 30-hour SLA. How should you set submission frequency?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Submit once per day; the 24h window covers the 30h SLA on its own."
+      },
+      {
+        "id": "B",
+        "text": "Submit every 30 hours to match the SLA exactly."
+      },
+      {
+        "id": "C",
+        "text": "Submit a new batch every 6 hours, so worst-case wait (6h queue + 24h processing) stays within 30h."
+      },
+      {
+        "id": "D",
+        "text": "Submit continuously and rely on the latency SLA the Batches API provides."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "With up to 24h processing and a 30h SLA, a document can wait at most 6h before its batch starts. Submitting every 6 hours bounds worst-case latency at 6h + 24h = 30h. Once-daily (A) allows nearly 24h of queueing on top of 24h processing, breaching the SLA. Every 30h (B) ignores processing time. The Batches API has no latency SLA (D).",
+    "tags": [
+      "sla-calculation",
+      "batch-no-sla"
+    ]
+  },
+  {
+    "id": "q2-d4-mar-006",
+    "domain": "prompt-engineering",
+    "scenario": "multi-agent-research",
+    "taskStatement": "4.4",
+    "difficulty": "medium",
+    "question": "A research-synthesis pipeline frequently surfaces findings analysts dismiss as unfounded, but you can't tell which heuristic is generating them. What design enables systematic false-positive analysis?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Increase temperature so the agent diversifies its findings."
+      },
+      {
+        "id": "B",
+        "text": "Tell the agent to only surface findings it's highly confident about."
+      },
+      {
+        "id": "C",
+        "text": "Suppress all findings below an arbitrary length threshold."
+      },
+      {
+        "id": "D",
+        "text": "Attach a detected_pattern field to each finding naming the heuristic that triggered it."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "A detected_pattern field lets you group dismissed findings by the heuristic that produced them, isolating the false-positive source so you can fix that one pattern. \"Highly confident\" (B) is vague and gives no diagnostic grouping. Length thresholds (C) are arbitrary and discard valid findings. Temperature (A) adds noise, not insight.",
+    "tags": [
+      "detected-pattern",
+      "false-positives",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d4-mar-007",
+    "domain": "prompt-engineering",
+    "scenario": "multi-agent-research",
+    "taskStatement": "4.2",
+    "difficulty": "medium",
+    "question": "Your extraction agent pulls citations from research papers, but it only handles inline numbered citations and fails on papers using author-year bibliographies. What's the most effective fix?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Add few-shot examples covering both inline-numbered and author-year bibliography structures."
+      },
+      {
+        "id": "B",
+        "text": "Add more inline-numbered examples to make that pattern stronger."
+      },
+      {
+        "id": "C",
+        "text": "Instruct the agent to \"support every citation style\" without examples."
+      },
+      {
+        "id": "D",
+        "text": "Raise the effort level so the agent reasons harder about citations."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "Showing varied document structures in few-shot examples lets the model generalize to citation styles it hasn't yet handled. Demonstrating an author-year bibliography teaches that structure directly. More inline examples (B) reinforce what already works. A bare instruction (C) lacks the demonstration. Higher effort (D) doesn't teach an unseen format.",
+    "tags": [
+      "few-shot",
+      "generalization",
+      "format-demonstration"
+    ]
+  },
+  {
+    "id": "q2-d4-mar-008",
+    "domain": "prompt-engineering",
+    "scenario": "multi-agent-research",
+    "taskStatement": "4.6",
+    "difficulty": "medium",
+    "question": "After a research agent produces a final report, you add a verification pass. You want this pass to give you a routing signal rather than just a yes/no. What should the verification pass produce?",
+    "options": [
+      {
+        "id": "A",
+        "text": "A single overall \"looks good\" verdict for the whole report."
+      },
+      {
+        "id": "B",
+        "text": "A per-claim confidence self-report, so high-confidence claims publish and low-confidence ones route to human review."
+      },
+      {
+        "id": "C",
+        "text": "A rewrite of the report in the verifier's own words."
+      },
+      {
+        "id": "D",
+        "text": "A count of how many words the report contains."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "A verification pass that self-reports confidence per claim yields a calibrated signal you can route on — publish high-confidence claims and escalate low-confidence ones. A single overall verdict (A) offers no per-claim granularity. A rewrite (C) doesn't produce a routing signal. A word count (D) is irrelevant to confidence.",
+    "tags": [
+      "confidence-self-report",
+      "multi-pass-review",
+      "independent-review"
+    ]
+  },
+  {
+    "id": "q2-d4-ci-001",
+    "domain": "prompt-engineering",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "4.5",
+    "difficulty": "hard",
+    "question": "You're trying to trim Claude API spend on two automated jobs that currently use synchronous calls: (1) a gating lint-and-explain check that blocks a pull request until it returns, and (2) a nightly code-health digest that engineers read the next morning. A teammate suggests moving both to the Message Batches API to capture its 50% discount. How should you assess that idea?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Route only the nightly code-health digest through batch processing and leave the gating check on synchronous calls."
+      },
+      {
+        "id": "B",
+        "text": "Move both jobs to batch processing and poll for completion status."
+      },
+      {
+        "id": "C",
+        "text": "Keep both on synchronous calls so you never deal with batch result-ordering problems."
+      },
+      {
+        "id": "D",
+        "text": "Move both to batch processing but add a timeout that falls back to synchronous calls when a batch runs long."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "The Batches API saves 50% but can take up to 24 hours with no latency guarantee, which makes it wrong for a gating check where the developer is blocked and waiting, yet perfect for an overnight digest. Polling bets on batches being fast enough, which is unsafe for a blocking flow. The ordering worry is unfounded since results map back via custom_id, and the timeout-fallback option adds complexity that simply matching each API to its job avoids.",
+    "tags": [
+      "batch-api",
+      "batch-no-sla",
+      "exam-style"
+    ]
+  },
+  {
+    "id": "q2-d4-ci-002",
+    "domain": "prompt-engineering",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "4.5",
+    "difficulty": "easy",
+    "question": "You submitted a batch of 5,000 changelog-summary requests. When results return, how do you reliably match each response to the source commit it came from?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Rely on the order of results matching the order of submission."
+      },
+      {
+        "id": "B",
+        "text": "Re-run the batch and diff the two result sets to align them."
+      },
+      {
+        "id": "C",
+        "text": "Correlate each response to its request via the custom_id you set on submission."
+      },
+      {
+        "id": "D",
+        "text": "Match by comparing response text to the original commit message."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "custom_id is the mechanism for correlating each batch request with its response; results are not guaranteed to return in submission order, so set a meaningful custom_id (e.g., the commit SHA) and match on it. Relying on order (A) is unsafe. Re-running and diffing (B) is wasteful. Text matching (D) is fragile and error-prone.",
+    "tags": [
+      "custom-id",
+      "batch-api"
+    ]
+  },
+  {
+    "id": "q2-d4-ci-003",
+    "domain": "prompt-engineering",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "4.5",
+    "difficulty": "hard",
+    "question": "Your CI generates an agentic Claude flow that calls a linter tool, reads results, and calls a coverage tool within one request. You want to move it to the Batches API for cost. Why won't this work as designed?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Batch requests can't use any tools at all."
+      },
+      {
+        "id": "B",
+        "text": "Batch requests support tool loops but only up to two tools."
+      },
+      {
+        "id": "C",
+        "text": "Batch tool calls require a separate beta header that isn't available."
+      },
+      {
+        "id": "D",
+        "text": "The Batches API doesn't support multi-turn tool calling within a single request, so the interleaved tool loop can't run there."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "The Batches API does not support multi-turn tool calling within a single request — it returns one completion per request, so an interleaved tool loop (call linter → read → call coverage) cannot execute. Tools per se aren't banned in a single non-interactive turn (A), it's not a header issue (C), and there's no two-tool cap (B); the limitation is multi-turn interaction.",
+    "tags": [
+      "no-multi-turn-batch",
+      "batch-api",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d4-ci-004",
+    "domain": "prompt-engineering",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "4.5",
+    "difficulty": "hard",
+    "question": "Nightly batch jobs take up to 24h. You promise teams that any submitted file is analyzed within a 28-hour SLA. What submission cadence meets this?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Submit a new batch every 4 hours, bounding worst-case wait at 4h + 24h = 28h."
+      },
+      {
+        "id": "B",
+        "text": "Submit once daily; 24h processing already satisfies 28h."
+      },
+      {
+        "id": "C",
+        "text": "Submit every 28 hours to align with the SLA window."
+      },
+      {
+        "id": "D",
+        "text": "Submit on demand and depend on the Batches API latency SLA."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "With up to 24h processing and a 28h SLA, the maximum a file can wait before its batch begins is 4h. Submitting every 4 hours caps worst-case latency at 4h + 24h = 28h. Once-daily (B) can leave a file queued nearly 24h before processing even starts. A 28h cadence (C) ignores processing time. The Batches API offers no latency SLA (D).",
+    "tags": [
+      "sla-calculation",
+      "batch-no-sla"
+    ]
+  },
+  {
+    "id": "q2-d4-ci-005",
+    "domain": "prompt-engineering",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "4.4",
+    "difficulty": "medium",
+    "question": "A pre-merge security scanner returns findings that schema-validation accepts, but several reference line numbers that don't exist in the diff. The required information (a valid line reference) isn't present for those findings. What's the right response policy?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Retry with the validation error appended until the model produces valid line numbers."
+      },
+      {
+        "id": "B",
+        "text": "Fail fast on those findings — when a valid line reference is genuinely absent, retries can't supply it; drop or route them for manual review."
+      },
+      {
+        "id": "C",
+        "text": "Switch to a bigger context window so the model sees more of the file."
+      },
+      {
+        "id": "D",
+        "text": "Lower temperature so the model stops inventing line numbers."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "If a finding lacks a real line reference in the diff, retries can't conjure one — recognize the absence and fail fast, dropping or escalating rather than looping. Retrying (A) burns CI time with no path to success. A bigger context window (C) doesn't create a line that isn't there. Temperature (D) doesn't add missing structural data.",
+    "tags": [
+      "fail-fast-absent-info",
+      "retry-feedback",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d4-ci-006",
+    "domain": "prompt-engineering",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "4.4",
+    "difficulty": "medium",
+    "question": "Your CI step emits a JSON report that fails validation because an enum value is misspelled and a field uses a string where a number is required. You append the precise validation error and retry. Why is a retry appropriate here?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Because retries fix any validation failure regardless of root cause."
+      },
+      {
+        "id": "B",
+        "text": "Because the errors are nondeterministic and will vanish on resampling."
+      },
+      {
+        "id": "C",
+        "text": "Because these are correctable format/structural errors the model can fix from the same input given the specific error."
+      },
+      {
+        "id": "D",
+        "text": "Because schema errors are always cheaper than semantic ones and thus always resolvable."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "These are format/structural errors — the information is present but rendered incorrectly — so a specific error message lets the model correct it. Retries are not universally effective (A); the errors aren't random noise (B); and cost framing (D) doesn't determine resolvability. Retry works here because the data exists, unlike absent-information cases.",
+    "tags": [
+      "retry-feedback",
+      "schema-syntax-not-sense",
+      "fail-fast-absent-info"
+    ]
+  },
+  {
+    "id": "q2-d4-ci-007",
+    "domain": "prompt-engineering",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "4.1",
+    "difficulty": "medium",
+    "question": "A CI bot posts inline review comments and has eight rules. Seven are reliable; the \"potential SQL injection\" rule floods PRs with false positives, and developers have muted the entire bot. You need two weeks to fix that rule. What's the best immediate action?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Add \"be conservative about SQL injection\" to that rule and keep it live."
+      },
+      {
+        "id": "B",
+        "text": "Raise the confidence threshold on all eight rules equally."
+      },
+      {
+        "id": "C",
+        "text": "Leave all rules on and ask developers to mute only the noisy comments."
+      },
+      {
+        "id": "D",
+        "text": "Temporarily disable the SQL-injection rule so the seven reliable rules regain developer trust while you fix it."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "A single high-false-positive rule undermines trust in the seven accurate ones; disabling it temporarily restores trust while you fix the prompt offline. \"Be conservative\" (A) is a vague patch that keeps it firing. Asking developers to selectively mute (C) shifts the burden and they've already muted everything. Raising all thresholds (B) degrades the seven good rules.",
+    "tags": [
+      "disable-category",
+      "false-positives",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d4-ci-008",
+    "domain": "prompt-engineering",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "4.5",
+    "difficulty": "easy",
+    "question": "Before scheduling a nightly batch over your entire monorepo, your summarization prompt gives uneven results on a handful of sample modules. What's the right first step?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Refine the prompt on a representative sample until results are consistent, then run the full batch."
+      },
+      {
+        "id": "B",
+        "text": "Schedule the full monorepo batch and inspect failures the next morning."
+      },
+      {
+        "id": "C",
+        "text": "Split the job into 24h windows so the model has more time per module."
+      },
+      {
+        "id": "D",
+        "text": "Raise max_tokens so each module summary has more room."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "Refining the prompt on a representative sample before batching the whole monorepo catches problems cheaply — a flawed prompt over the full repo wastes the batch and the cost savings. Launching first (B) bakes inconsistency into the whole run. Time windows (C) don't change per-module behavior. max_tokens (D) isn't the cause of uneven results.",
+    "tags": [
+      "sample-then-batch",
+      "batch-api"
+    ]
+  },
+  {
+    "id": "q2-d4-dp-001",
+    "domain": "prompt-engineering",
+    "scenario": "developer-productivity",
+    "taskStatement": "4.6",
+    "difficulty": "medium",
+    "question": "An internal coding assistant generates a migration script and then, in the same conversation, is asked \"are there any bugs?\" It says it looks correct, but the script has an off-by-one error. What practice would have caught it?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Asking the same conversation to look even harder."
+      },
+      {
+        "id": "B",
+        "text": "Routing the script to an independent review instance with no prior reasoning context."
+      },
+      {
+        "id": "C",
+        "text": "Turning on extended thinking in the same conversation."
+      },
+      {
+        "id": "D",
+        "text": "Raising the temperature of the self-check."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "A model that just wrote the script retains the reasoning behind it and is less likely to question its own off-by-one assumption. An independent instance with no prior context reviews the code fresh and is far more likely to catch the subtle bug. Looking harder in-session (A), extended thinking in-session (C), and temperature (D) don't escape the self-review blind spot.",
+    "tags": [
+      "self-review-limit",
+      "independent-review",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d4-dp-002",
+    "domain": "prompt-engineering",
+    "scenario": "developer-productivity",
+    "taskStatement": "4.2",
+    "difficulty": "easy",
+    "question": "Your team's commit-message generator produces inconsistent formats despite a detailed style guide in the prompt. You want every message to follow the same structure (type, scope, summary, body). What's most effective?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Set temperature to 0 to lock the format."
+      },
+      {
+        "id": "B",
+        "text": "Bold and capitalize the style-guide rules in the prompt."
+      },
+      {
+        "id": "C",
+        "text": "Provide 2–4 few-shot example commit messages demonstrating the exact structure."
+      },
+      {
+        "id": "D",
+        "text": "Have the model summarize the style guide before writing."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "When a detailed style guide alone produces inconsistent output, few-shot examples are the most effective fix — they demonstrate the exact structure concretely so the model reproduces it. Formatting emphasis (B) rarely matches a worked example. Temperature 0 (A) yields repeatable but not necessarily correct structure. Summarizing the guide (D) adds tokens without demonstrating the target.",
+    "tags": [
+      "few-shot",
+      "format-demonstration"
+    ]
+  },
+  {
+    "id": "q2-d4-dp-003",
+    "domain": "prompt-engineering",
+    "scenario": "developer-productivity",
+    "taskStatement": "4.3",
+    "difficulty": "medium",
+    "question": "A dev tool extracts structured config (service_name, port, env) from free-form deployment notes. Some notes omit the port. You currently mark port as required, and the model invents ports. Best fix?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Keep port required and instruct the model to use 8080 when unsure."
+      },
+      {
+        "id": "B",
+        "text": "Keep port required so the model is forced to find the value."
+      },
+      {
+        "id": "C",
+        "text": "Lower temperature so the model invents fewer ports."
+      },
+      {
+        "id": "D",
+        "text": "Make port nullable/optional so the model returns null when the note omits it."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "A required field with no source value pressures the model to fabricate. Making port nullable/optional lets it return null honestly when the note lacks one. A default-on-unsure rule (A) silently invents config that could break deployment. Temperature (C) doesn't remove the structural pressure. Keeping it required (B) is the root cause and assumes data that may be absent.",
+    "tags": [
+      "nullable-fields",
+      "json-schema",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d4-dp-004",
+    "domain": "prompt-engineering",
+    "scenario": "developer-productivity",
+    "taskStatement": "4.3",
+    "difficulty": "easy",
+    "question": "A productivity tool turns natural-language requests into a structured action object your app executes. You need the output to always conform to your action schema. What's the most reliable mechanism?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Ask for JSON in the prompt and validate it in your app, re-prompting on failure."
+      },
+      {
+        "id": "B",
+        "text": "Define the action as a tool with a JSON schema and have the model call it."
+      },
+      {
+        "id": "C",
+        "text": "Have the model emit YAML, which is easier to parse loosely."
+      },
+      {
+        "id": "D",
+        "text": "Use temperature 0 to make the structure deterministic."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "tool_use with a JSON schema is the most reliable path to schema-compliant output, eliminating JSON syntax errors before your app executes the action. Prompt-and-revalidate (A) leaves syntax errors possible and adds retry loops. YAML (C) trades one parsing problem for another. Temperature (D) doesn't enforce schema conformance.",
+    "tags": [
+      "tool-use",
+      "json-schema"
+    ]
+  },
+  {
+    "id": "q2-d4-dp-005",
+    "domain": "prompt-engineering",
+    "scenario": "developer-productivity",
+    "taskStatement": "4.1",
+    "difficulty": "easy",
+    "question": "A docstring-checker tool flags too many docstrings as \"out of date,\" annoying developers. The instruction is \"check docstrings are up to date.\" What explicit criterion best reduces false positives?",
+    "options": [
+      {
+        "id": "A",
+        "text": "\"Flag any docstring that might be slightly outdated.\""
+      },
+      {
+        "id": "B",
+        "text": "\"Be conservative and only flag docstrings you're confident are stale.\""
+      },
+      {
+        "id": "C",
+        "text": "\"Flag a docstring only when it describes behavior that directly contradicts what the function actually does.\""
+      },
+      {
+        "id": "D",
+        "text": "\"Read each docstring twice before flagging.\""
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "\"Up to date\" is vague and over-triggers; an explicit categorical criterion — flag only when the docstring contradicts the function's actual behavior — defines exactly what qualifies and cuts false positives. \"Be conservative\" (B) is vague; \"might be slightly outdated\" (A) widens the net; re-reading (D) doesn't change the criterion.",
+    "tags": [
+      "explicit-criteria",
+      "false-positives",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d4-dp-006",
+    "domain": "prompt-engineering",
+    "scenario": "developer-productivity",
+    "taskStatement": "4.5",
+    "difficulty": "medium",
+    "question": "You want to auto-generate API documentation for 3,000 internal functions as a one-off, reviewed by tech writers next week. Cost matters; latency doesn't. Which API and why?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Real-time API so you can watch each doc generate."
+      },
+      {
+        "id": "B",
+        "text": "Batches only if completion is guaranteed within 15 minutes."
+      },
+      {
+        "id": "C",
+        "text": "Real-time API behind a worker pool to finish within the hour."
+      },
+      {
+        "id": "D",
+        "text": "The Message Batches API — a large, non-blocking, latency-tolerant job earns 50% savings."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "A one-off, large, non-blocking documentation job reviewed next week is a clean fit for the Batches API — 50% savings with up to a 24h window and no latency SLA. Real-time approaches (A, C) pay full price for latency no one needs. Expecting 15-minute completion (B) misunderstands the batch latency model, which has no such guarantee.",
+    "tags": [
+      "batch-api",
+      "batch-no-sla"
+    ]
+  },
+  {
+    "id": "q2-d4-dp-007",
+    "domain": "prompt-engineering",
+    "scenario": "developer-productivity",
+    "taskStatement": "4.2",
+    "difficulty": "hard",
+    "question": "Your refactoring assistant chooses between \"extract method\" and \"inline\" on borderline code, and developers disagree with its calls. You want few-shot examples that improve its judgment, not just its output format. What should the examples include?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Only the chosen refactoring action for each example."
+      },
+      {
+        "id": "B",
+        "text": "The reasoning for why one refactoring was chosen over the plausible alternative in each borderline case."
+      },
+      {
+        "id": "C",
+        "text": "Only clearly correct refactorings so the model learns the easy cases well."
+      },
+      {
+        "id": "D",
+        "text": "Twenty examples of action labels with no rationale."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Targeted examples that show the reasoning for choosing one action over a plausible alternative teach the decision boundary on the borderline cases where developers disagree. Label-only examples (A, D) reveal the output but not why. Clear-cut-only cases (C) never exercise the boundary the model struggles with.",
+    "tags": [
+      "few-shot",
+      "ambiguous-cases",
+      "generalization"
+    ]
+  }
+]

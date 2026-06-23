@@ -1,0 +1,1647 @@
+[
+  {
+    "id": "q2-d2-cs-001",
+    "domain": "tool-mcp-design",
+    "scenario": "customer-support",
+    "taskStatement": "2.1",
+    "difficulty": "medium",
+    "question": "In a hotel-booking assistant, the logs reveal the agent often invokes find_guest when travelers ask about a reservation ('what's the status of booking BK-7788?') rather than find_reservation. Both tools carry terse descriptions ('Looks up guest data' / 'Looks up reservation data') and take similarly formatted IDs. What is the best first move to make tool selection more reliable?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Insert 5-8 few-shot examples into the system prompt that show reservation-style questions being routed to find_reservation."
+      },
+      {
+        "id": "B",
+        "text": "Rewrite each tool's description to spell out the inputs it accepts, sample questions it serves, edge cases, and explicit guidance on when to choose it over the similar tool."
+      },
+      {
+        "id": "C",
+        "text": "Add a pre-turn routing layer that scans the user's text for keywords and ID patterns and locks in the tool before the model runs."
+      },
+      {
+        "id": "D",
+        "text": "Merge both into one find_record tool that takes any ID and figures out internally which datastore to hit."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Descriptions are what the model leans on most when picking a tool, and sparse ones leave it unable to tell near-identical tools apart. Rewriting them is a low-cost, high-impact fix that targets the root cause. Few-shot examples add tokens without fixing the descriptions, the routing layer is over-engineered and sidesteps the model's language understanding, and merging tools is a heavier redesign than a first step calls for.",
+    "tags": [
+      "tool-descriptions",
+      "routing",
+      "exam-style",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d2-cs-002",
+    "domain": "tool-mcp-design",
+    "scenario": "customer-support",
+    "taskStatement": "2.1",
+    "difficulty": "medium",
+    "question": "A support agent has a tool named analyze_content used for both summarizing knowledge-base articles and extracting structured fields from scraped web pages. The model often summarizes when it should extract, and vice versa. The single description tries to cover both. What is the best remedy?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Add a 'mode' parameter so callers pass either 'summarize' or 'extract' while keeping one tool."
+      },
+      {
+        "id": "B",
+        "text": "Lower the temperature so the model is more deterministic when picking the behavior."
+      },
+      {
+        "id": "C",
+        "text": "Lengthen the single description to thoroughly cover both behaviors and all their edge cases."
+      },
+      {
+        "id": "D",
+        "text": "Split analyze_content into purpose-specific tools such as summarize_content and extract_web_results, each with a focused description."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "A generic tool covering two distinct jobs forces an ambiguous description the model cannot route against. Splitting into purpose-specific tools gives each a crisp, non-overlapping description, which is how the model selects. A mode parameter still leaves one vague tool that the model must reason into. Padding the description increases ambiguity, not clarity. Temperature does not fix a structural naming/description problem.",
+    "tags": [
+      "tool-splitting",
+      "tool-naming",
+      "tool-descriptions",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d2-cs-003",
+    "domain": "tool-mcp-design",
+    "scenario": "customer-support",
+    "taskStatement": "2.2",
+    "difficulty": "easy",
+    "question": "A refund tool rejects a request because the order is outside the 30-day return window. Today it returns isError: true with errorCategory 'business' and isRetryable: true, and the agent keeps retrying the same call. What is the correct error contract for this case?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Keep isRetryable: true but add a 5-second backoff so retries are less frequent."
+      },
+      {
+        "id": "B",
+        "text": "Return a uniform 'Operation failed' message so the agent stops trying."
+      },
+      {
+        "id": "C",
+        "text": "Return isRetryable: false with a customer-friendly explanation of the 30-day policy so the agent can inform the customer."
+      },
+      {
+        "id": "D",
+        "text": "Mark it errorCategory 'transient' so existing retry handling absorbs it."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "A policy violation is a business error that will never succeed on retry, so isRetryable must be false, paired with a customer-friendly explanation the agent can relay. Backoff still retries a hopeless call. A uniform 'Operation failed' message strips the context the agent needs to explain the outcome. Mislabeling it transient triggers retry loops for a deterministic policy decision.",
+    "tags": [
+      "business-error",
+      "is-retryable",
+      "error-categories",
+      "mcp-iserror"
+    ]
+  },
+  {
+    "id": "q2-d2-cs-004",
+    "domain": "tool-mcp-design",
+    "scenario": "customer-support",
+    "taskStatement": "2.2",
+    "difficulty": "hard",
+    "question": "A lookup_orders tool runs a valid query for a customer who genuinely has no orders, and separately can fail when the orders database is unreachable. Currently both situations return an empty array with no error flag, and the agent tells customers with outages that they 'have no orders.' How should the tool distinguish these?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Return the string 'no results' for both cases to keep the contract simple."
+      },
+      {
+        "id": "B",
+        "text": "Return isError: true for both cases so the agent always knows something went wrong."
+      },
+      {
+        "id": "C",
+        "text": "Return an empty array for both, and add a system-prompt note telling the agent outages are possible."
+      },
+      {
+        "id": "D",
+        "text": "Return an empty array for no matches, but return isError: true with errorCategory 'transient' and isRetryable: true when the database is unreachable."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "A valid empty result is a successful query with no matches and must be reported as success; an access failure needs isError so the agent can decide to retry. Conflating them makes the agent assert false facts during outages. Flagging every empty array as an error mislabels legitimate no-match cases, while returning identical payloads or a single 'no results' string for both erases the distinction the agent needs to tell 'no orders exist' from 'I could not check.'",
+    "tags": [
+      "access-vs-empty",
+      "transient-error",
+      "mcp-iserror",
+      "is-retryable"
+    ]
+  },
+  {
+    "id": "q2-d2-cs-005",
+    "domain": "tool-mcp-design",
+    "scenario": "customer-support",
+    "taskStatement": "2.1",
+    "difficulty": "easy",
+    "question": "You are writing the description for a check_shipping_status tool. Which content most improves the model's ability to select it correctly over similar tools?",
+    "options": [
+      {
+        "id": "A",
+        "text": "A one-line summary: 'Checks shipping status.'"
+      },
+      {
+        "id": "B",
+        "text": "Input formats accepted (tracking number or order ID), example queries, edge cases (split shipments), and 'use lookup_order instead when the customer asks about order contents.'"
+      },
+      {
+        "id": "C",
+        "text": "The internal API endpoint URL and HTTP method the tool calls."
+      },
+      {
+        "id": "D",
+        "text": "A note that the tool was last updated in Q1 and is owned by the logistics team."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Effective descriptions specify input formats, example queries, edge cases, boundaries, and explicit 'use X instead when' guidance so the model can disambiguate from neighbors. A one-liner gives nothing to route against. Implementation details like endpoints and ownership metadata are irrelevant to the model's selection decision and only add noise.",
+    "tags": [
+      "tool-descriptions",
+      "routing"
+    ]
+  },
+  {
+    "id": "q2-d2-cs-006",
+    "domain": "tool-mcp-design",
+    "scenario": "customer-support",
+    "taskStatement": "2.1",
+    "difficulty": "hard",
+    "question": "Your tool descriptions are clear, yet the agent still routes billing questions to a generic search_help_articles tool instead of get_billing_details. The system prompt opens with 'You are a helpful knowledge assistant; always search the help center for answers.' What is the most likely root cause?",
+    "options": [
+      {
+        "id": "A",
+        "text": "The tool descriptions are still too short despite appearing clear."
+      },
+      {
+        "id": "B",
+        "text": "The model temperature is too high, causing random tool choices."
+      },
+      {
+        "id": "C",
+        "text": "System-prompt keyword sensitivity created an unintended association toward searching the help center, overriding the well-written tool descriptions."
+      },
+      {
+        "id": "D",
+        "text": "There are too few tools, so the model defaults to the first one alphabetically."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "System-prompt phrasing like 'always search the help center' creates keyword associations that can override otherwise good tool descriptions, biasing routing toward the search tool. The descriptions are stated to be clear, so length is not the issue. Temperature does not produce a consistent directional bias. Alphabetical defaulting is not how selection works; the prompt language is the lever to fix.",
+    "tags": [
+      "system-prompt-keywords",
+      "routing",
+      "tool-descriptions"
+    ]
+  },
+  {
+    "id": "q2-d2-cs-007",
+    "domain": "tool-mcp-design",
+    "scenario": "customer-support",
+    "taskStatement": "2.2",
+    "difficulty": "easy",
+    "question": "An escalate_to_human tool fails because the agent's role lacks authorization to create tickets in the escalation queue. The tool currently returns errorCategory 'transient' with isRetryable: true. What is the correct categorization?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Return isError: false and an empty result so the conversation continues."
+      },
+      {
+        "id": "B",
+        "text": "errorCategory 'transient', isRetryable: true, since the queue may accept it later."
+      },
+      {
+        "id": "C",
+        "text": "errorCategory 'validation', isRetryable: false, since the input was malformed."
+      },
+      {
+        "id": "D",
+        "text": "errorCategory 'permission', isRetryable: false, with a description that authorization is required."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "Lacking authorization is a permission error that retrying will not resolve, so isRetryable is false and the description should explain the access requirement. Transient/retryable invites futile retries. It is not a validation error because the input was well-formed; the failure is access, not bad data. Marking it success with an empty result hides a real failure the agent must handle.",
+    "tags": [
+      "permission-error",
+      "error-categories",
+      "is-retryable",
+      "mcp-iserror"
+    ]
+  },
+  {
+    "id": "q2-d2-cs-008",
+    "domain": "tool-mcp-design",
+    "scenario": "customer-support",
+    "taskStatement": "2.3",
+    "difficulty": "medium",
+    "question": "A customer-support agent has 18 tools spanning orders, billing, shipping, returns, CRM notes, analytics, and admin functions. Selection accuracy has dropped and the agent sometimes calls admin-only tools mid-chat. What is the best structural fix?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Keep all 18 tools but add longer descriptions to each."
+      },
+      {
+        "id": "B",
+        "text": "Scope the agent to the 4-5 tools its role actually needs, removing admin and analytics tools it should not call."
+      },
+      {
+        "id": "C",
+        "text": "Raise the model size so it can handle more tools at once."
+      },
+      {
+        "id": "D",
+        "text": "Set tool_choice to 'any' so the model is forced to act."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Exposing too many tools (18 vs a focused 4-5) degrades selection accuracy and lets the agent reach tools outside its role. Scoping tool access to what the role needs is the structural fix and enforces least privilege. Longer descriptions do not solve overload. Model size is not the lever. tool_choice 'any' forces a call but does not narrow which tools are available or appropriate.",
+    "tags": [
+      "too-many-tools",
+      "scoped-tools",
+      "tool-distribution"
+    ]
+  },
+  {
+    "id": "q2-d2-cs-009",
+    "domain": "tool-mcp-design",
+    "scenario": "customer-support",
+    "taskStatement": "2.3",
+    "difficulty": "medium",
+    "question": "For a refund-confirmation step, the agent must always call the process_refund tool rather than reply conversationally, and must not choose any other tool. Which tool_choice setting is correct?",
+    "options": [
+      {
+        "id": "A",
+        "text": "tool_choice 'auto', so the model decides whether to call a tool."
+      },
+      {
+        "id": "B",
+        "text": "tool_choice 'any', so the model must call some tool of its choosing."
+      },
+      {
+        "id": "C",
+        "text": "tool_choice {\"type\": \"tool\", \"name\": \"process_refund\"} to force that specific tool."
+      },
+      {
+        "id": "D",
+        "text": "Remove all other tools from the request entirely."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "When exactly one specific tool must run, the forced form {\"type\": \"tool\", \"name\": \"process_refund\"} guarantees that call. 'auto' may return text instead. 'any' guarantees a tool call but not which tool, so the model could pick another. Stripping tools is a heavier change and harms reuse of the same request shape across steps; forced tool_choice is the precise mechanism.",
+    "tags": [
+      "tool-choice",
+      "forced-tool"
+    ]
+  },
+  {
+    "id": "q2-d2-cs-010",
+    "domain": "tool-mcp-design",
+    "scenario": "customer-support",
+    "taskStatement": "2.2",
+    "difficulty": "easy",
+    "question": "A tool that validates an address fails because the customer supplied a postal code with letters in a numeric-only field. How should it report this?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Return an empty result marked successful."
+      },
+      {
+        "id": "B",
+        "text": "errorCategory 'transient', isRetryable: true, so the agent retries."
+      },
+      {
+        "id": "C",
+        "text": "Return 'Operation failed' with no further detail."
+      },
+      {
+        "id": "D",
+        "text": "errorCategory 'validation', isRetryable: false, with a message naming the offending field and expected format."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "Bad input is a validation error; retrying the identical input will not help, so isRetryable is false, and naming the field plus expected format lets the agent re-prompt the customer correctly. Transient/retryable wrongly loops on the same bad value. 'Operation failed' gives the agent nothing to act on. Marking it successful hides the problem and produces wrong downstream behavior.",
+    "tags": [
+      "error-categories",
+      "is-retryable",
+      "mcp-iserror"
+    ]
+  },
+  {
+    "id": "q2-d2-cs-011",
+    "domain": "tool-mcp-design",
+    "scenario": "customer-support",
+    "taskStatement": "2.4",
+    "difficulty": "medium",
+    "question": "Your team wants every support engineer to get the same Zendesk and internal-orders MCP tools automatically when they open the project, without committing the API token. Where and how should this be configured?",
+    "options": [
+      {
+        "id": "A",
+        "text": "In each engineer's personal ~/.claude.json, hardcoding the token so it works immediately."
+      },
+      {
+        "id": "B",
+        "text": "In a project .mcp.json checked into the repo, referencing the token via ${ZENDESK_TOKEN} environment-variable expansion."
+      },
+      {
+        "id": "C",
+        "text": "In the project .mcp.json with the raw token inline, since the repo is private."
+      },
+      {
+        "id": "D",
+        "text": "Only document the servers in the README and let each engineer add them manually."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Project-scoped .mcp.json is the shared, team-wide configuration, and ${ZENDESK_TOKEN} expansion keeps secrets out of source control while giving everyone the same tools. Personal ~/.claude.json is for individual/experimental setups, not team standardization. Inlining a raw token commits a secret even in a private repo. Manual setup defeats the goal of uniform, automatic provisioning.",
+    "tags": [
+      "mcp-config",
+      "mcp-json",
+      "env-var-substitution"
+    ]
+  },
+  {
+    "id": "q2-d2-cs-012",
+    "domain": "tool-mcp-design",
+    "scenario": "customer-support",
+    "taskStatement": "2.4",
+    "difficulty": "hard",
+    "question": "Support agents make many exploratory calls to list_kb_categories and fetch_article just to discover which knowledge-base sections exist before answering. The MCP server could surface a catalog of article titles and section hierarchy. What feature best reduces this exploration?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Increase the agent's max tool calls per turn so exploration finishes faster."
+      },
+      {
+        "id": "B",
+        "text": "Add more parameters to fetch_article so it returns more at once."
+      },
+      {
+        "id": "C",
+        "text": "Expose the KB section hierarchy and article summaries as MCP resources the agent can read directly."
+      },
+      {
+        "id": "D",
+        "text": "Cache fetch_article responses on the client for the session."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "MCP resources expose content catalogs (here, the section hierarchy and article summaries) so the agent reads structure directly instead of discovering it through repeated exploratory tool calls. More parameters or higher call limits still rely on probing. Client caching speeds repeats but does not give the agent an upfront map of what exists, which is what eliminates the exploration.",
+    "tags": [
+      "mcp-resources",
+      "mcp-config"
+    ]
+  },
+  {
+    "id": "q2-d2-cg-001",
+    "domain": "tool-mcp-design",
+    "scenario": "code-generation",
+    "taskStatement": "2.5",
+    "difficulty": "easy",
+    "question": "A code-generation agent needs to find every place a function named computeTax is called across a TypeScript repo. Which built-in tool is the right primary choice?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Grep, to search file contents for the identifier computeTax."
+      },
+      {
+        "id": "B",
+        "text": "Edit, to attempt a replacement and see where it matches."
+      },
+      {
+        "id": "C",
+        "text": "Read, to open each file and scan manually."
+      },
+      {
+        "id": "D",
+        "text": "Glob, to match file path patterns like **/*.ts."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "Grep is the content-search tool for finding function names, error strings, and imports across files, which is exactly the call-site search needed. Glob matches file paths, not contents. Reading every file is slow and unnecessary when a content search exists. Edit performs targeted text replacement and is not a discovery mechanism for usage sites.",
+    "tags": [
+      "grep",
+      "built-in-tools"
+    ]
+  },
+  {
+    "id": "q2-d2-cg-002",
+    "domain": "tool-mcp-design",
+    "scenario": "code-generation",
+    "taskStatement": "2.5",
+    "difficulty": "easy",
+    "question": "You want to list all React test files matching the pattern of ending in .test.tsx anywhere under the src directory. Which built-in tool fits best?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Glob with the pattern src/**/*.test.tsx."
+      },
+      {
+        "id": "B",
+        "text": "Grep with the pattern '.test.tsx'."
+      },
+      {
+        "id": "C",
+        "text": "Read on the src directory."
+      },
+      {
+        "id": "D",
+        "text": "Write a script that walks the filesystem."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "Glob matches file path patterns such as src/**/*.test.tsx and is the right tool for enumerating files by name shape. Grep searches contents, not path patterns. Reading a directory does not return a filtered file list. Writing a custom walker reinvents what Glob already provides and adds needless complexity.",
+    "tags": [
+      "glob",
+      "built-in-tools"
+    ]
+  },
+  {
+    "id": "q2-d2-cg-003",
+    "domain": "tool-mcp-design",
+    "scenario": "code-generation",
+    "taskStatement": "2.5",
+    "difficulty": "medium",
+    "question": "An Edit call fails because the target string 'return result;' appears many times in the file and is not unique. What is the correct fallback strategy?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Retry Edit repeatedly until one of the matches is chosen."
+      },
+      {
+        "id": "B",
+        "text": "Expand the match to include surrounding unique context, or Read the file and use Write to replace the full content if uniqueness cannot be achieved."
+      },
+      {
+        "id": "C",
+        "text": "Switch to Grep to make the edit."
+      },
+      {
+        "id": "D",
+        "text": "Delete the file and recreate it from memory."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Edit requires a unique text match; when the snippet is non-unique, the fix is to widen the match with surrounding context, or fall back to Read plus Write to rewrite the file deterministically. Retrying does not resolve ambiguity. Grep searches, it does not modify files. Deleting and recreating from memory risks losing content the model never saw and is unsafe.",
+    "tags": [
+      "edit-fallback",
+      "built-in-tools"
+    ]
+  },
+  {
+    "id": "q2-d2-cg-004",
+    "domain": "tool-mcp-design",
+    "scenario": "code-generation",
+    "taskStatement": "2.5",
+    "difficulty": "medium",
+    "question": "Asked to understand how authentication flows through a large unfamiliar codebase, what is the most efficient exploration approach for the agent?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Read every file in the repository upfront, then reason over all of it."
+      },
+      {
+        "id": "B",
+        "text": "Glob for all *.js files and Read them in alphabetical order."
+      },
+      {
+        "id": "C",
+        "text": "Grep for entry points (e.g., 'login', 'authenticate'), Read those files to follow imports, and trace the flow incrementally."
+      },
+      {
+        "id": "D",
+        "text": "Edit suspected files to add print statements and run the app."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "Building understanding incrementally, by grepping entry points then reading to follow imports and trace flows, scales to large codebases without ingesting everything. Reading all files upfront is wasteful and often exceeds what is useful. Globbing and reading alphabetically ignores actual call structure. Adding print statements is a debugging tactic, not an efficient way to map an unfamiliar flow.",
+    "tags": [
+      "incremental-exploration",
+      "grep",
+      "built-in-tools"
+    ]
+  },
+  {
+    "id": "q2-d2-cg-005",
+    "domain": "tool-mcp-design",
+    "scenario": "code-generation",
+    "taskStatement": "2.5",
+    "difficulty": "hard",
+    "question": "You must trace how a utility is used across the codebase, but it is re-exported through several barrel/wrapper modules under different names. What is the most reliable way to find all real usages?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Grep only the original name and assume that covers all usages."
+      },
+      {
+        "id": "B",
+        "text": "Read the entry file and rely on its imports alone."
+      },
+      {
+        "id": "C",
+        "text": "Glob for files whose names contain the utility and Read them."
+      },
+      {
+        "id": "D",
+        "text": "Find all exported aliases first (search the wrapper modules' export statements), then Grep each discovered name across the repo."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "Re-exports rename the symbol, so searching one name misses usages. The reliable method is to enumerate the exported names across wrapper modules first, then Grep each alias to capture all real call sites. Searching only the original name undercounts. Filename globbing does not reflect where the symbol is used. The entry file's imports show only part of the picture.",
+    "tags": [
+      "grep",
+      "incremental-exploration",
+      "built-in-tools"
+    ]
+  },
+  {
+    "id": "q2-d2-cg-006",
+    "domain": "tool-mcp-design",
+    "scenario": "code-generation",
+    "taskStatement": "2.1",
+    "difficulty": "medium",
+    "question": "A code agent has two tools: run_tests ('Runs tests') and run_lint ('Runs lint'). The agent often runs lint when asked to verify behavior, and runs tests when asked to check style. How should you improve selection without adding infrastructure?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Expand each description with what it verifies, example requests ('does my change pass behavior?'), and 'use the other tool when checking style vs behavior.'"
+      },
+      {
+        "id": "B",
+        "text": "Merge them into a run_checks tool that does both every time."
+      },
+      {
+        "id": "C",
+        "text": "Add an intent classifier that maps requests to one of the two tools."
+      },
+      {
+        "id": "D",
+        "text": "Fine-tune the model on a corpus of test-vs-lint requests."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "The minimal descriptions are the root cause; expanding them with what each verifies, example requests, and explicit cross-references resolves the confusion at the source. Merging removes the distinction the user actually wants. An intent classifier layers infrastructure over a fixable description. Fine-tuning is out of scope and far heavier than editing two descriptions.",
+    "tags": [
+      "tool-descriptions",
+      "routing",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d2-cg-007",
+    "domain": "tool-mcp-design",
+    "scenario": "code-generation",
+    "taskStatement": "2.3",
+    "difficulty": "medium",
+    "question": "Your CI helper agent must, on each invocation, first call extract_diff_metadata before doing anything else, and you want to guarantee it calls some tool rather than replying with prose. For the first turn, which configuration is appropriate?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Use 'auto' for every turn and hope the model picks correctly."
+      },
+      {
+        "id": "B",
+        "text": "Force tool_choice {\"type\": \"tool\", \"name\": \"extract_diff_metadata\"} on the first turn, then let later turns use 'auto'."
+      },
+      {
+        "id": "C",
+        "text": "Use 'any' on the first turn so it calls whichever tool it likes."
+      },
+      {
+        "id": "D",
+        "text": "Remove the model's ability to produce text entirely for the whole session."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "To require a specific first action, force that exact tool on the first turn, then relax to 'auto' for follow-up reasoning. 'auto' may return text and skip the metadata step. 'any' guarantees a call but not the required tool. There is no need to disable text for the whole session; staged tool_choice cleanly enforces the ordering then restores flexibility.",
+    "tags": [
+      "forced-tool",
+      "tool-choice",
+      "tool-choice-any"
+    ]
+  },
+  {
+    "id": "q2-d2-cg-008",
+    "domain": "tool-mcp-design",
+    "scenario": "code-generation",
+    "taskStatement": "2.4",
+    "difficulty": "medium",
+    "question": "Your repo's MCP integration includes a powerful semantic_code_search tool, but the agent keeps defaulting to built-in Grep even when semantic search would answer better. The MCP tool's description is just 'Searches code.' What is the best fix?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Disable the built-in Grep tool so only semantic search remains."
+      },
+      {
+        "id": "B",
+        "text": "Rename the MCP tool to 'aaa_search' so it sorts first."
+      },
+      {
+        "id": "C",
+        "text": "Enhance the MCP tool's description to specify when semantic search beats literal Grep (concept queries, cross-language matches) and example queries."
+      },
+      {
+        "id": "D",
+        "text": "Force tool_choice to the MCP tool for every search."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "When the agent prefers a built-in over a more capable MCP tool, the lever is the MCP tool's description: make it clearly state when it outperforms Grep and give example queries so the model selects it appropriately. Disabling Grep removes a useful literal-search capability. Renaming for sort order is a hack. Forcing it for every search overuses it where literal Grep is better.",
+    "tags": [
+      "mcp-config",
+      "tool-descriptions",
+      "grep"
+    ]
+  },
+  {
+    "id": "q2-d2-mar-001",
+    "domain": "tool-mcp-design",
+    "scenario": "multi-agent-research",
+    "taskStatement": "2.2",
+    "difficulty": "medium",
+    "question": "A data-gathering subagent hits a timeout partway through investigating a hard question. You are deciding how that failure should be reported up to the orchestrator. Which way of propagating the error best supports smart recovery?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Hand the orchestrator a structured error payload naming the failure category, the query that was tried, whatever partial data was collected, and suggested alternative tactics."
+      },
+      {
+        "id": "B",
+        "text": "Retry internally with exponential backoff and, once retries run out, bubble up only a generic 'data source unavailable' flag."
+      },
+      {
+        "id": "C",
+        "text": "Trap the timeout inside the subagent and hand back an empty result that is flagged as a success."
+      },
+      {
+        "id": "D",
+        "text": "Let the timeout exception bubble straight to a top-level handler that aborts the whole investigation."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "A structured error payload gives the orchestrator enough context to choose its next move: retry with a reworded query, switch tactics, or continue with the partial data it already has. The generic flag throws that context away, marking the failure as success silently blocks any recovery, and aborting the entire run is a needless overreaction to one subagent's timeout.",
+    "tags": [
+      "partial-results",
+      "error-categories",
+      "exam-style",
+      "transient-error"
+    ]
+  },
+  {
+    "id": "q2-d2-mar-002",
+    "domain": "tool-mcp-design",
+    "scenario": "multi-agent-research",
+    "taskStatement": "2.3",
+    "difficulty": "hard",
+    "question": "In trials, the report-writing agent repeatedly has to confirm individual claims as it merges findings. Today each check sends control back to the orchestrator, which calls the retrieval agent and then restarts the writer with the answer, adding 2-3 hops per task and pushing latency up by about 35%. Your analysis finds that 80% of these checks are trivial lookups (dates, names, figures) and only 20% need real digging. What approach best cuts the overhead without hurting reliability?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Equip the report-writing agent with a narrow verify_fact tool for the trivial lookups, and keep routing the deeper verifications to the retrieval agent via the orchestrator."
+      },
+      {
+        "id": "B",
+        "text": "Let the writer collect every verification it needs and return them as one batch to the orchestrator at the end of its pass, which then fires them all at the retrieval agent together."
+      },
+      {
+        "id": "C",
+        "text": "Grant the report-writing agent the full retrieval toolset so it can resolve any verification itself with no hops."
+      },
+      {
+        "id": "D",
+        "text": "Have the retrieval agent eagerly cache extra surrounding context for every source during the initial pass, guessing what the writer might later need."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "Option A follows least privilege: the writer gets just enough to cover the 80% common case while harder checks stay with the orchestrator. Batching breaks down because later claims often depend on facts verified earlier, so they can't all wait until the end. Granting the full toolset over-provisions and erodes separation of concerns, and eager caching bets on predicting needs that can't be reliably anticipated.",
+    "tags": [
+      "scoped-tools",
+      "tool-distribution",
+      "exam-style"
+    ]
+  },
+  {
+    "id": "q2-d2-mar-003",
+    "domain": "tool-mcp-design",
+    "scenario": "multi-agent-research",
+    "taskStatement": "2.2",
+    "difficulty": "medium",
+    "question": "A research subagent encounters a transient rate-limit on one source but successfully gathers results from three other sources. How should it behave before returning to the coordinator?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Immediately propagate the rate-limit error and discard the three successful sources."
+      },
+      {
+        "id": "B",
+        "text": "Return only the three sources and silently omit that one source was unavailable."
+      },
+      {
+        "id": "C",
+        "text": "Mark the whole task failed so the coordinator restarts it from scratch."
+      },
+      {
+        "id": "D",
+        "text": "Attempt local recovery for the transient error, and if still unresolved, return the partial results plus a note on what was attempted and what failed."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "Subagents should handle local recovery for transient errors, and propagate to the coordinator only when unresolved, including partial results and what was attempted. Discarding good results wastes work. Restarting from scratch is needless. Silently omitting the failure denies the coordinator the context to decide whether to retry that source or proceed.",
+    "tags": [
+      "transient-error",
+      "partial-results",
+      "error-categories"
+    ]
+  },
+  {
+    "id": "q2-d2-mar-004",
+    "domain": "tool-mcp-design",
+    "scenario": "multi-agent-research",
+    "taskStatement": "2.3",
+    "difficulty": "hard",
+    "question": "In your research system, the synthesis agent has been given web_search, fetch_url, and scrape_site tools 'just in case.' Reviewers notice it now spends time doing its own searches instead of combining findings, duplicating the search agent's work. What is the best correction?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Remove the search-oriented tools from synthesis so it focuses on combining findings, keeping search within the search agent's role."
+      },
+      {
+        "id": "B",
+        "text": "Keep the tools but instruct synthesis in the prompt to avoid searching."
+      },
+      {
+        "id": "C",
+        "text": "Give the search agent synthesis tools too, to balance capabilities."
+      },
+      {
+        "id": "D",
+        "text": "Force tool_choice 'any' on synthesis so it always calls a tool."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "Agents misuse tools outside their specialization; the structural fix is scoped tool access so synthesis cannot search and the search agent owns searching. A prompt instruction is weaker than simply not granting the capability. Cross-granting tools spreads the same problem further. tool_choice 'any' forces a call but does not stop synthesis from doing searches it should not.",
+    "tags": [
+      "scoped-tools",
+      "tool-distribution"
+    ]
+  },
+  {
+    "id": "q2-d2-mar-005",
+    "domain": "tool-mcp-design",
+    "scenario": "multi-agent-research",
+    "taskStatement": "2.2",
+    "difficulty": "hard",
+    "question": "A subagent's query against an archive returns zero documents because no documents match the date range, but the same tool can also return zero when the archive endpoint is down. The coordinator currently treats all zero-result returns as 'topic exhausted.' How should the subagent's contract change?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Always return isError: true on zero results so the coordinator retries."
+      },
+      {
+        "id": "B",
+        "text": "Report a valid empty result as success with isError: false, but report endpoint failures with isError: true, errorCategory 'transient', isRetryable: true."
+      },
+      {
+        "id": "C",
+        "text": "Return the same empty payload for both and let the coordinator guess."
+      },
+      {
+        "id": "D",
+        "text": "Treat both as 'topic exhausted' to keep the workflow moving."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "A successful query that finds nothing is a valid empty result and must be reported as success, while an access failure needs an error flag so the coordinator can retry. Conflating them causes false 'exhausted' conclusions during outages. Always erroring on empty mislabels legitimate no-match cases. Returning identical payloads forces guessing; explicit categorization is required.",
+    "tags": [
+      "access-vs-empty",
+      "transient-error",
+      "mcp-iserror",
+      "is-retryable"
+    ]
+  },
+  {
+    "id": "q2-d2-mar-006",
+    "domain": "tool-mcp-design",
+    "scenario": "multi-agent-research",
+    "taskStatement": "2.4",
+    "difficulty": "medium",
+    "question": "Research subagents spend many calls listing available datasets and reading their schemas before querying. The data MCP server can publish a catalog of dataset names, descriptions, and column schemas. What is the best way to cut this overhead?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Increase the per-turn tool-call budget so discovery completes faster."
+      },
+      {
+        "id": "B",
+        "text": "Give each subagent its own copy of the list_datasets tool to parallelize discovery."
+      },
+      {
+        "id": "C",
+        "text": "Expose the dataset catalog and schemas as MCP resources the agents can read upfront."
+      },
+      {
+        "id": "D",
+        "text": "Have the coordinator hardcode dataset names in the system prompt permanently."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "MCP resources expose content catalogs such as dataset listings and DB schemas, letting agents read structure directly and skip exploratory discovery calls. Duplicating the discovery tool still incurs the calls. A larger budget just allows more probing. Hardcoding names in the prompt is brittle and goes stale, whereas resources stay in sync with the server.",
+    "tags": [
+      "mcp-resources",
+      "mcp-config"
+    ]
+  },
+  {
+    "id": "q2-d2-mar-007",
+    "domain": "tool-mcp-design",
+    "scenario": "multi-agent-research",
+    "taskStatement": "2.1",
+    "difficulty": "medium",
+    "question": "Two research tools, analyze_document and analyze_content, both ostensibly 'analyze sources,' and subagents pick between them inconsistently. The team wants purpose-specific tools instead of one overloaded analyzer. Which split best reflects distinct jobs?",
+    "options": [
+      {
+        "id": "A",
+        "text": "process_input and handle_input, named generically for flexibility."
+      },
+      {
+        "id": "B",
+        "text": "analyze_v1 and analyze_v2 distinguished only by version number."
+      },
+      {
+        "id": "C",
+        "text": "A single analyze tool with a long description covering all behaviors."
+      },
+      {
+        "id": "D",
+        "text": "extract_data_points, summarize_content, and verify_claim_against_source, each narrowly described."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "Splitting a generic analyzer into purpose-specific tools, such as extract_data_points, summarize_content, and verify_claim_against_source, gives each a crisp, non-overlapping description the model can route against. Version numbers convey no semantic boundary. A single long-described tool keeps the ambiguity. Generic names like process_input/handle_input are exactly the vague labels that cause inconsistent selection.",
+    "tags": [
+      "tool-splitting",
+      "tool-naming",
+      "tool-descriptions"
+    ]
+  },
+  {
+    "id": "q2-d2-mar-008",
+    "domain": "tool-mcp-design",
+    "scenario": "multi-agent-research",
+    "taskStatement": "2.3",
+    "difficulty": "easy",
+    "question": "A coordinator must ensure a subagent actually invokes one of its research tools this turn rather than replying with conversational text, but you do not care which specific tool it picks. Which tool_choice value fits?",
+    "options": [
+      {
+        "id": "A",
+        "text": "'any', which requires the model to call some tool."
+      },
+      {
+        "id": "B",
+        "text": "'auto', which may return text."
+      },
+      {
+        "id": "C",
+        "text": "A forced specific tool by name."
+      },
+      {
+        "id": "D",
+        "text": "Disable tools so it must respond in text."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "'any' guarantees the model calls some tool while leaving the choice of which tool to the model, which matches 'must act, but any tool is fine.' 'auto' may return text. Forcing a specific tool over-constrains when any tool is acceptable. Disabling tools produces the opposite of the requirement, forcing a text reply.",
+    "tags": [
+      "tool-choice-any",
+      "tool-choice"
+    ]
+  },
+  {
+    "id": "q2-d2-mar-009",
+    "domain": "tool-mcp-design",
+    "scenario": "multi-agent-research",
+    "taskStatement": "2.3",
+    "difficulty": "hard",
+    "question": "A research workflow needs each source to be loaded only through a vetted document pipeline (consistent parsing, citation metadata), yet subagents currently use a generic fetch_url that returns raw HTML and skips metadata. What is the best design change?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Keep fetch_url but ask subagents in the prompt to also gather citations manually."
+      },
+      {
+        "id": "B",
+        "text": "Replace the generic fetch_url with a constrained load_document tool that returns parsed content plus citation metadata."
+      },
+      {
+        "id": "C",
+        "text": "Add a second fetch_url_strict tool alongside the existing one and hope agents choose it."
+      },
+      {
+        "id": "D",
+        "text": "Let subagents call fetch_url and post-process HTML themselves."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Replacing a generic capability with a constrained, purpose-built tool (load_document) channels behavior into the vetted pipeline and returns the required metadata by construction. Prompt requests are unreliable. Keeping both tools invites continued use of the loose one. Manual post-processing is exactly the inconsistency the constrained tool eliminates.",
+    "tags": [
+      "tool-splitting",
+      "tool-distribution",
+      "tool-naming"
+    ]
+  },
+  {
+    "id": "q2-d2-dp-001",
+    "domain": "tool-mcp-design",
+    "scenario": "developer-productivity",
+    "taskStatement": "2.4",
+    "difficulty": "medium",
+    "question": "A developer wants to experiment with a personal Notion MCP server on their own machine without affecting teammates or committing anything to the shared repo. Where should they configure it?",
+    "options": [
+      {
+        "id": "A",
+        "text": "In the project .mcp.json committed to the repo."
+      },
+      {
+        "id": "B",
+        "text": "In a new branch's .mcp.json so it stays out of main."
+      },
+      {
+        "id": "C",
+        "text": "In their personal user-scope ~/.claude.json configuration."
+      },
+      {
+        "id": "D",
+        "text": "In the team's shared secrets manager."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "User-scope ~/.claude.json is the place for personal and experimental MCP servers that should not affect the team. Project .mcp.json is shared and would expose the experiment to everyone. A branch-specific .mcp.json still lives in the repo and risks merging. A secrets manager stores credentials, not the personal server configuration itself.",
+    "tags": [
+      "user-scope",
+      "mcp-config",
+      "mcp-json"
+    ]
+  },
+  {
+    "id": "q2-d2-dp-002",
+    "domain": "tool-mcp-design",
+    "scenario": "developer-productivity",
+    "taskStatement": "2.4",
+    "difficulty": "easy",
+    "question": "Your team needs standard Jira integration (read issues, transition tickets, add comments) for an agent. A mature community Jira MCP server already exists. What is the recommended choice?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Build a custom Jira MCP server from scratch for full control."
+      },
+      {
+        "id": "B",
+        "text": "Fine-tune the model on your Jira data instead of integrating a server."
+      },
+      {
+        "id": "C",
+        "text": "Avoid MCP and have the agent screen-scrape the Jira web UI."
+      },
+      {
+        "id": "D",
+        "text": "Adopt the existing community Jira MCP server, reserving custom servers for team-specific workflows it cannot cover."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "For standard integrations, prefer an existing community MCP server (such as Jira) and reserve custom servers for genuinely team-specific workflows. Building from scratch duplicates maintained work. Screen-scraping is fragile and unnecessary when a server exists. Fine-tuning is out of scope and does not provide live Jira actions at all.",
+    "tags": [
+      "community-mcp",
+      "mcp-config"
+    ]
+  },
+  {
+    "id": "q2-d2-dp-003",
+    "domain": "tool-mcp-design",
+    "scenario": "developer-productivity",
+    "taskStatement": "2.5",
+    "difficulty": "easy",
+    "question": "A developer-assistant agent must replace one specific, unique line in a config file while leaving the rest untouched. Which built-in tool is most appropriate?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Edit, to perform a targeted replacement matching the unique line."
+      },
+      {
+        "id": "B",
+        "text": "Write, to overwrite the entire file."
+      },
+      {
+        "id": "C",
+        "text": "Grep, to locate and change the line."
+      },
+      {
+        "id": "D",
+        "text": "Glob, to find the file and modify it."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "Edit performs a targeted change by matching unique text, which is ideal for a single-line edit that must leave everything else intact. Write overwrites the whole file and risks losing unrelated content. Grep only searches; it does not modify. Glob only matches paths. Edit is the precise instrument for a localized, unique-match change.",
+    "tags": [
+      "edit-fallback",
+      "built-in-tools"
+    ]
+  },
+  {
+    "id": "q2-d2-dp-004",
+    "domain": "tool-mcp-design",
+    "scenario": "developer-productivity",
+    "taskStatement": "2.4",
+    "difficulty": "easy",
+    "question": "A teammate reports that after you added a github MCP server in project .mcp.json and an internal-wiki server in your personal ~/.claude.json, the agent in your session can use both servers' tools at once. Is this expected?",
+    "options": [
+      {
+        "id": "A",
+        "text": "No; only one configuration source can be active per session."
+      },
+      {
+        "id": "B",
+        "text": "Yes; tools from all configured servers are discovered at connection time and are available simultaneously."
+      },
+      {
+        "id": "C",
+        "text": "No; user-scope servers are ignored whenever a project .mcp.json exists."
+      },
+      {
+        "id": "D",
+        "text": "Yes, but only if both servers are listed in the same file."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "All configured MCP servers, whether from project .mcp.json or user-scope config, have their tools discovered at connection time and are available simultaneously in the session. Configuration sources are not mutually exclusive, project config does not suppress user-scope servers, and servers need not share one file for their tools to coexist.",
+    "tags": [
+      "mcp-config",
+      "user-scope",
+      "mcp-json"
+    ]
+  },
+  {
+    "id": "q2-d2-dp-005",
+    "domain": "tool-mcp-design",
+    "scenario": "developer-productivity",
+    "taskStatement": "2.5",
+    "difficulty": "medium",
+    "question": "An agent is asked to read a 4,000-line module to understand one exported helper. Reading the whole file would be wasteful. What is the most efficient first move?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Read the entire file to be safe."
+      },
+      {
+        "id": "B",
+        "text": "Glob the directory and Read every module."
+      },
+      {
+        "id": "C",
+        "text": "Grep the file for the helper's name to find its definition and references, then Read just those sections."
+      },
+      {
+        "id": "D",
+        "text": "Edit the file to add comments and observe the structure."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "Grepping for the symbol locates the definition and references so the agent can Read only the relevant sections, building understanding incrementally rather than ingesting 4,000 lines. Reading the whole file is wasteful. Globbing and reading every module is far broader than needed. Editing to add comments modifies code unnecessarily and does not aid comprehension.",
+    "tags": [
+      "incremental-exploration",
+      "grep",
+      "built-in-tools"
+    ]
+  },
+  {
+    "id": "q2-d2-dp-006",
+    "domain": "tool-mcp-design",
+    "scenario": "developer-productivity",
+    "taskStatement": "2.4",
+    "difficulty": "hard",
+    "question": "Your project .mcp.json must reference a GitHub token, but security forbids committing secrets. The repo is shared with contractors. What is the correct approach?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Encode the token in base64 in .mcp.json so it is not plaintext."
+      },
+      {
+        "id": "B",
+        "text": "Commit the token but rotate it monthly."
+      },
+      {
+        "id": "C",
+        "text": "Store the token in a code comment near the config so it is easy to find."
+      },
+      {
+        "id": "D",
+        "text": "Use ${GITHUB_TOKEN} env-var expansion in .mcp.json and have each user set the variable in their environment."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "Environment-variable expansion like ${GITHUB_TOKEN} keeps the secret out of source control while letting each user supply their own value, which is the supported pattern for shared config. Committing the token, even with rotation, leaks it to everyone with repo access. Comments are still committed plaintext. Base64 is encoding, not protection, and is trivially reversible.",
+    "tags": [
+      "env-var-substitution",
+      "mcp-config",
+      "mcp-json"
+    ]
+  },
+  {
+    "id": "q2-d2-dp-007",
+    "domain": "tool-mcp-design",
+    "scenario": "developer-productivity",
+    "taskStatement": "2.1",
+    "difficulty": "medium",
+    "question": "A developer agent has get_file and read_document tools with near-identical descriptions ('reads a file' / 'reads a document'). The agent picks unpredictably between them for the same request. Beyond editing descriptions, which additional step most reduces the overlap?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Rename and re-scope so each tool names a distinct purpose (e.g., read_source_file vs read_pdf_document) with non-overlapping descriptions."
+      },
+      {
+        "id": "B",
+        "text": "Keep both names and randomly disable one per session."
+      },
+      {
+        "id": "C",
+        "text": "Add a third tool to give the model more options."
+      },
+      {
+        "id": "D",
+        "text": "Set a higher temperature so selection varies less."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "When two tools overlap, renaming to remove overlap and scoping each to a distinct purpose, paired with non-overlapping descriptions, is the structural cure. Randomly disabling one is unpredictable and fragile. Adding a third tool worsens overload and overlap. Higher temperature increases variability rather than reducing it and does not address the naming ambiguity.",
+    "tags": [
+      "tool-naming",
+      "tool-descriptions",
+      "tool-splitting"
+    ]
+  },
+  {
+    "id": "q2-d2-dp-008",
+    "domain": "tool-mcp-design",
+    "scenario": "developer-productivity",
+    "taskStatement": "2.5",
+    "difficulty": "easy",
+    "question": "An agent needs to find all files importing a deprecated package 'legacy-auth' so it can plan a migration. Which built-in tool and target is correct?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Glob for **/legacy-auth/** to find the package directory."
+      },
+      {
+        "id": "B",
+        "text": "Grep file contents for import statements referencing 'legacy-auth'."
+      },
+      {
+        "id": "C",
+        "text": "Read package.json only and assume that lists every importer."
+      },
+      {
+        "id": "D",
+        "text": "Edit each suspected file to test whether the import exists."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Finding import sites is a content search, so Grep for 'legacy-auth' import statements across the codebase is the right tool. Glob matches paths, not import usage. package.json lists dependencies, not which files import them. Editing files to probe for imports is destructive and indirect when a content search answers it directly.",
+    "tags": [
+      "grep",
+      "built-in-tools"
+    ]
+  },
+  {
+    "id": "q2-d2-dp-009",
+    "domain": "tool-mcp-design",
+    "scenario": "developer-productivity",
+    "taskStatement": "2.4",
+    "difficulty": "hard",
+    "question": "The agent keeps using built-in Grep to find API route definitions even though your team installed an MCP server with a route_index tool that returns a structured map of all routes. The route_index description reads 'Indexes routes.' What is the best fix?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Forcibly route every search to route_index via tool_choice."
+      },
+      {
+        "id": "B",
+        "text": "Remove Grep from the agent's available tools."
+      },
+      {
+        "id": "C",
+        "text": "Improve route_index's description to explain it returns a complete structured route map (paths, methods, handlers) and when it is preferable to grepping for route patterns."
+      },
+      {
+        "id": "D",
+        "text": "Rename Grep so the model overlooks it."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "To stop the model preferring a built-in over a more capable MCP tool, strengthen the MCP tool's description so its advantages and ideal use cases are explicit. Removing Grep cripples a generally useful tool. Forcing every search to route_index overuses it for non-route searches. Renaming Grep to hide it is a hack that degrades legitimate use.",
+    "tags": [
+      "mcp-config",
+      "tool-descriptions",
+      "grep"
+    ]
+  },
+  {
+    "id": "q2-d2-ci-001",
+    "domain": "tool-mcp-design",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "2.2",
+    "difficulty": "medium",
+    "question": "A deploy_release tool fails because a required approval gate has not been satisfied (policy). It currently returns errorCategory 'transient' with isRetryable: true, and the pipeline agent retries until timeout. What is the correct contract?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Return isError: false so the pipeline proceeds."
+      },
+      {
+        "id": "B",
+        "text": "errorCategory 'transient', isRetryable: true, with longer backoff."
+      },
+      {
+        "id": "C",
+        "text": "Return 'Operation failed' and let the agent decide."
+      },
+      {
+        "id": "D",
+        "text": "errorCategory 'business', isRetryable: false, with a clear explanation that an approval is required before deploy."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "An unmet approval gate is a policy/business error that retrying cannot fix, so isRetryable must be false with an explanation the agent can surface to operators. Transient/retryable causes futile retries until timeout. 'Operation failed' lacks the context to act on. Returning success would let the pipeline deploy past the gate, defeating the control entirely.",
+    "tags": [
+      "business-error",
+      "is-retryable",
+      "error-categories",
+      "mcp-iserror"
+    ]
+  },
+  {
+    "id": "q2-d2-ci-002",
+    "domain": "tool-mcp-design",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "2.2",
+    "difficulty": "medium",
+    "question": "A get_build_status tool can return zero matching builds because none ran for that commit, or it can fail when the CI API is briefly unavailable. The agent currently treats every empty response as 'no builds, safe to skip tests.' How should the tool differentiate?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Return a success with an empty list for genuine no-match cases, and isError: true with errorCategory 'transient', isRetryable: true for API unavailability."
+      },
+      {
+        "id": "B",
+        "text": "Return an empty list for both and document the ambiguity."
+      },
+      {
+        "id": "C",
+        "text": "Always return isError: true so the agent retries every empty response."
+      },
+      {
+        "id": "D",
+        "text": "Return 'unknown' for both to be conservative."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "A successful query with no matching builds is a valid empty result, while API unavailability is an access failure needing an error flag and a retry signal. Treating them alike lets the agent wrongly conclude 'no builds, skip tests' during an outage. Always erroring mislabels real no-match cases; returning 'unknown' for both erases the distinction the agent needs.",
+    "tags": [
+      "access-vs-empty",
+      "transient-error",
+      "mcp-iserror",
+      "is-retryable"
+    ]
+  },
+  {
+    "id": "q2-d2-ci-003",
+    "domain": "tool-mcp-design",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "2.4",
+    "difficulty": "medium",
+    "question": "Your CI agent integrates with GitLab. A well-maintained community GitLab MCP server exists, but your team also has a bespoke internal canary-rollout system with no public server. How should you allocate effort?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Build custom servers for both to keep everything consistent."
+      },
+      {
+        "id": "B",
+        "text": "Use the community GitLab MCP server for standard GitLab operations, and build a custom MCP server only for the bespoke canary-rollout workflow."
+      },
+      {
+        "id": "C",
+        "text": "Use the community GitLab server for both by forcing canary actions through generic GitLab calls."
+      },
+      {
+        "id": "D",
+        "text": "Skip MCP and shell out to CLIs for everything."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Adopt existing community servers for standard integrations and reserve custom servers for team-specific workflows the community cannot cover, which is exactly the canary system. Building both custom duplicates maintained GitLab work. Forcing canary actions through generic GitLab calls is a poor fit for a bespoke workflow. Shelling out to CLIs forgoes the structured tooling MCP provides.",
+    "tags": [
+      "community-mcp",
+      "mcp-config"
+    ]
+  },
+  {
+    "id": "q2-d2-ci-004",
+    "domain": "tool-mcp-design",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "2.3",
+    "difficulty": "hard",
+    "question": "A release agent has accumulated 16 tools, including dangerous ones like force_push and delete_environment, and reviewers worry it could call them unprompted. For a 'gather status and report' role, what is the best change?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Set tool_choice 'any' to force a call each turn."
+      },
+      {
+        "id": "B",
+        "text": "Keep all 16 but add warnings in each destructive tool's description."
+      },
+      {
+        "id": "C",
+        "text": "Scope the agent to a small read-oriented tool set for its role, removing destructive tools it should never invoke."
+      },
+      {
+        "id": "D",
+        "text": "Increase the model size so it judges danger better."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "Too many tools degrade selection and expose destructive actions outside the role; scoping to a small, read-oriented set enforces least privilege and removes the risk structurally. Warnings in descriptions still leave the tools callable. tool_choice 'any' forces a call but does not constrain to safe tools. Model size is not the relevant lever for tool exposure.",
+    "tags": [
+      "too-many-tools",
+      "scoped-tools",
+      "tool-distribution"
+    ]
+  },
+  {
+    "id": "q2-d2-ci-005",
+    "domain": "tool-mcp-design",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "2.3",
+    "difficulty": "medium",
+    "question": "Your pipeline agent must call run_security_scan first on every PR before any other tool, and you want to guarantee it does not just summarize the diff in prose. What is the right first-turn configuration?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Prohibit text output for the entire pipeline run."
+      },
+      {
+        "id": "B",
+        "text": "Use 'auto' and add a system-prompt instruction to scan first."
+      },
+      {
+        "id": "C",
+        "text": "Use 'any' so it calls some tool first."
+      },
+      {
+        "id": "D",
+        "text": "Force tool_choice {\"type\": \"tool\", \"name\": \"run_security_scan\"} on the first turn, then switch to 'auto'."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "To guarantee a specific first action, force that exact tool on the first turn and relax to 'auto' afterward. A prompt instruction with 'auto' can still yield a prose summary or a different tool. 'any' guarantees a call but not the security scan specifically. Banning text for the whole run is overbroad; staged forced tool_choice targets just the required ordering.",
+    "tags": [
+      "forced-tool",
+      "tool-choice",
+      "tool-choice-any"
+    ]
+  },
+  {
+    "id": "q2-d2-ci-006",
+    "domain": "tool-mcp-design",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "2.2",
+    "difficulty": "medium",
+    "question": "A subagent in your CI workflow runs flaky integration tests; one shard times out transiently while three shards pass. How should it report to the coordinator?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Retry the timed-out shard locally; if it still fails, return the three passing shards plus a transient error noting the failed shard and what was attempted."
+      },
+      {
+        "id": "B",
+        "text": "Fail the whole run and discard the three passing shards."
+      },
+      {
+        "id": "C",
+        "text": "Report all four shards as passed to keep the pipeline green."
+      },
+      {
+        "id": "D",
+        "text": "Return the three passing shards and silently drop the failed shard."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "Subagents should attempt local recovery for transient errors and, if unresolved, propagate partial results with the failure context and what was attempted. Failing the whole run wastes the passing shards. Reporting all as passed hides a real failure and is unsafe for CI. Silently dropping the failed shard denies the coordinator the information to retry or gate the deploy.",
+    "tags": [
+      "transient-error",
+      "partial-results",
+      "error-categories"
+    ]
+  },
+  {
+    "id": "q2-d2-sde-001",
+    "domain": "tool-mcp-design",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "2.3",
+    "difficulty": "medium",
+    "question": "An extraction pipeline must always call extract_metadata as the first tool on each document before any other action, to populate fields later steps depend on. Which approach reliably enforces this ordering?",
+    "options": [
+      {
+        "id": "A",
+        "text": "List extract_metadata first in the tools array and rely on ordering."
+      },
+      {
+        "id": "B",
+        "text": "Force tool_choice to extract_metadata on the first turn, then continue with follow-up turns using 'auto' for the remaining extraction."
+      },
+      {
+        "id": "C",
+        "text": "Use 'any' on the first turn and accept whichever tool it calls."
+      },
+      {
+        "id": "D",
+        "text": "Describe the requirement only in the system prompt and use 'auto.'"
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Forcing the specific tool on the first turn guarantees extract_metadata runs before anything else, then follow-up turns proceed with 'auto.' Array ordering does not constrain selection. 'any' guarantees a call but not extract_metadata specifically. A prompt-only requirement with 'auto' is advisory and can be skipped, whereas forced tool_choice enforces the dependency.",
+    "tags": [
+      "forced-tool",
+      "tool-choice",
+      "tool-choice-any"
+    ]
+  },
+  {
+    "id": "q2-d2-sde-002",
+    "domain": "tool-mcp-design",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "2.3",
+    "difficulty": "easy",
+    "question": "An extraction agent must return structured field values, but with tool_choice 'auto' it sometimes replies with a prose paragraph instead of calling extract_fields. You do not need a specific tool, only a guaranteed tool call. Which setting fixes this?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Lower the max tokens so prose cannot fit."
+      },
+      {
+        "id": "B",
+        "text": "tool_choice 'auto' with a sterner system prompt."
+      },
+      {
+        "id": "C",
+        "text": "tool_choice 'any', requiring the model to call some tool rather than emit text."
+      },
+      {
+        "id": "D",
+        "text": "Increase temperature to encourage tool use."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "'any' guarantees the model invokes some tool instead of returning conversational text, which is the precise remedy for unwanted prose when any tool is acceptable. A sterner prompt with 'auto' can still return text. Lowering max tokens truncates output but does not force a tool call. Temperature changes randomness, not whether a tool is called.",
+    "tags": [
+      "tool-choice-any",
+      "tool-choice"
+    ]
+  },
+  {
+    "id": "q2-d2-sde-003",
+    "domain": "tool-mcp-design",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "2.2",
+    "difficulty": "hard",
+    "question": "An extract_invoice_total tool returns null both when a document genuinely has no total line and when the OCR service it depends on is down. Downstream logic treats null as 'zero total.' How should the tool's contract change?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Default to zero whenever extraction is uncertain."
+      },
+      {
+        "id": "B",
+        "text": "Return null for both and add a comment in the schema."
+      },
+      {
+        "id": "C",
+        "text": "Return isError: true whenever the total is null."
+      },
+      {
+        "id": "D",
+        "text": "Return a successful result distinguishing 'no total present' from a value, but return isError: true, errorCategory 'transient', isRetryable: true when OCR is unavailable."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "A valid extraction finding no total is a successful empty result, while an OCR outage is an access failure that must set isError with a retry signal. Returning null for both lets downstream code treat outages as zero totals, a serious data error. Erroring on every null mislabels legitimate no-total documents. Defaulting to zero fabricates data and hides failures.",
+    "tags": [
+      "access-vs-empty",
+      "transient-error",
+      "mcp-iserror",
+      "is-retryable"
+    ]
+  },
+  {
+    "id": "q2-d2-sde-004",
+    "domain": "tool-mcp-design",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "2.1",
+    "difficulty": "medium",
+    "question": "An extraction agent has a single analyze_document tool used to extract data points, summarize, and verify claims, and it frequently does the wrong one. You want purpose-specific tools. Which redesign is best?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Split into extract_data_points, summarize_content, and verify_claim_against_source, each with a focused description and clear boundaries."
+      },
+      {
+        "id": "B",
+        "text": "Keep analyze_document and pass an 'operation' string parameter."
+      },
+      {
+        "id": "C",
+        "text": "Rename it to smart_document_tool to signal flexibility."
+      },
+      {
+        "id": "D",
+        "text": "Add many few-shot examples to the prompt instead of changing tools."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "Splitting a generic analyzer into purpose-specific tools, extract_data_points, summarize_content, and verify_claim_against_source, gives each a crisp description the model can route against, fixing the wrong-behavior problem at its source. An operation parameter keeps one ambiguous tool. 'smart_document_tool' is a vaguer name, not a fix. Few-shot examples add tokens without resolving the structural overlap.",
+    "tags": [
+      "tool-splitting",
+      "tool-naming",
+      "tool-descriptions"
+    ]
+  },
+  {
+    "id": "q2-d2-sde-005",
+    "domain": "tool-mcp-design",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "2.1",
+    "difficulty": "medium",
+    "question": "An extraction agent confuses extract_table_data and extract_form_fields because both descriptions say 'pulls data from documents.' Reviewers also note the system prompt says 'extract all data using the table extractor.' What two-part fix addresses this?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Only lengthen the table extractor's description."
+      },
+      {
+        "id": "B",
+        "text": "Rewrite both descriptions with distinct input types, examples, and 'use the other when...' boundaries, and remove the system-prompt phrase that biases toward the table extractor."
+      },
+      {
+        "id": "C",
+        "text": "Merge the two tools into extract_document_data."
+      },
+      {
+        "id": "D",
+        "text": "Keep the prompt phrase but raise temperature for variety."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Two problems exist: overlapping descriptions and a keyword-biased system prompt. The fix differentiates both descriptions with distinct inputs, examples, and boundaries, and removes the prompt phrase that creates an unintended pull toward the table extractor. Lengthening only one description leaves overlap. Merging discards a real distinction. Temperature does not address either root cause.",
+    "tags": [
+      "system-prompt-keywords",
+      "tool-descriptions",
+      "tool-splitting"
+    ]
+  },
+  {
+    "id": "q2-d2-sde-006",
+    "domain": "tool-mcp-design",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "2.4",
+    "difficulty": "medium",
+    "question": "An extraction agent wastes many calls listing tables and probing column names in a database before writing queries. The MCP database server can publish the schema. What best reduces this discovery overhead?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Raise the agent's tool-call limit so probing finishes faster."
+      },
+      {
+        "id": "B",
+        "text": "Add a describe_table tool the agent can call per table."
+      },
+      {
+        "id": "C",
+        "text": "Expose the database schema (tables, columns, types) as an MCP resource the agent reads before querying."
+      },
+      {
+        "id": "D",
+        "text": "Hardcode last month's schema snapshot into the prompt."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "MCP resources can expose DB schemas so the agent reads the full structure upfront and skips exploratory probing tool calls. A per-table describe tool still incurs many calls. Raising the call limit just permits more probing. A hardcoded snapshot goes stale and breaks on schema changes, whereas a resource stays in sync with the server.",
+    "tags": [
+      "mcp-resources",
+      "mcp-config"
+    ]
+  }
+]

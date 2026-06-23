@@ -1,0 +1,1820 @@
+[
+  {
+    "id": "q2-d3-cs-001",
+    "domain": "claude-code-config",
+    "scenario": "customer-support",
+    "taskStatement": "3.1",
+    "difficulty": "medium",
+    "question": "A support-bot repo splits its standards across many packages: a billing package, an entitlements package, and a localization package, each with its own escalation rules. The team wants the root CLAUDE.md to stay short and readable while still pulling in each package's standards. What approach keeps CLAUDE.md modular?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Paste the full text of every package's standards into the root CLAUDE.md under section headers"
+      },
+      {
+        "id": "B",
+        "text": "Use @import syntax in the root CLAUDE.md to reference each package's external standards file"
+      },
+      {
+        "id": "C",
+        "text": "Move all standards into ~/.claude/CLAUDE.md so they load globally for the whole team"
+      },
+      {
+        "id": "D",
+        "text": "Store the standards in a .claude/config.json file with an imports array"
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "The @import syntax lets a root CLAUDE.md reference external files, keeping the main memory file short while each package's standards live in their own maintainable file. Option A produces a monolithic, unwieldy CLAUDE.md that is hard to maintain. Option C puts team standards in a personal user-level file that is never shared via version control. Option D invents a config mechanism; imports are expressed with @import in CLAUDE.md, not a config.json array.",
+    "tags": [
+      "at-import",
+      "claude-md-hierarchy",
+      "project-level"
+    ]
+  },
+  {
+    "id": "q2-d3-cs-002",
+    "domain": "claude-code-config",
+    "scenario": "customer-support",
+    "taskStatement": "3.1",
+    "difficulty": "hard",
+    "question": "Two engineers on the support-tooling team get different behavior from Claude Code in the same repo: one consistently applies the PII-redaction rule, the other never does. Both pulled the latest main. Before changing any files, what is the most direct way to diagnose why the memory differs between their sessions?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Diff the two repos byte-for-byte to find a stray file"
+      },
+      {
+        "id": "B",
+        "text": "Ask both engineers to delete and re-clone the repository"
+      },
+      {
+        "id": "C",
+        "text": "Add the redaction rule again, in bold, at the top of the root CLAUDE.md"
+      },
+      {
+        "id": "D",
+        "text": "Run the /memory command in each session to see which memory files are actually loaded"
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "The /memory command reports exactly which memory files are loaded in the current session, so it immediately reveals that one engineer has the rule in a personal user-level CLAUDE.md the other lacks, or a stale directory-level file. Option A is slower and may miss user-level files outside the repo. Option B is a blunt reset that may not fix a user-level cause. Option D adds emphasis without first diagnosing where the inconsistency originates.",
+    "tags": [
+      "memory-command",
+      "claude-md-hierarchy",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d3-cs-003",
+    "domain": "claude-code-config",
+    "scenario": "customer-support",
+    "taskStatement": "3.2",
+    "difficulty": "easy",
+    "question": "A support engineer wants a personal helper command that drafts empathetic apology messages in her own tone. She does not want it to appear for teammates or change their workflows. Where should she create this command?",
+    "options": [
+      {
+        "id": "A",
+        "text": "In .claude/commands/ in the project repo, with a note asking teammates not to use it"
+      },
+      {
+        "id": "B",
+        "text": "In the root CLAUDE.md as a documented prompt template"
+      },
+      {
+        "id": "C",
+        "text": "In ~/.claude/commands/ in her home directory so it stays personal"
+      },
+      {
+        "id": "D",
+        "text": "In a .claude/skills/ directory committed to the repo"
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "User-scoped commands live in ~/.claude/commands/ and are personal, never shared via version control, so teammates are unaffected. Option A commits the command to the repo where it becomes available to everyone, contradicting the goal. Option B is for context and instructions, not invokable command definitions. Option D commits a skill to the shared repo, again exposing it to the whole team rather than keeping it personal.",
+    "tags": [
+      "commands-scope",
+      "user-level",
+      "slash-commands"
+    ]
+  },
+  {
+    "id": "q2-d3-cs-004",
+    "domain": "claude-code-config",
+    "scenario": "customer-support",
+    "taskStatement": "3.5",
+    "difficulty": "medium",
+    "question": "The team keeps asking Claude Code to 'normalize the customer's address' but the output format varies wildly between sessions; prose descriptions of the desired format are interpreted inconsistently. What is the most effective way to communicate the expected transformation?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Provide two or three concrete input/output example pairs showing the exact normalized format"
+      },
+      {
+        "id": "B",
+        "text": "Lengthen the prose description with more adjectives about the desired format"
+      },
+      {
+        "id": "C",
+        "text": "Lower the temperature so the formatting becomes deterministic"
+      },
+      {
+        "id": "D",
+        "text": "Tell Claude to be more careful and consistent about formatting"
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "Concrete input/output examples are the most effective way to communicate a transformation when prose is interpreted inconsistently; two or three pairs pin down the exact expected format. Option B adds more prose, the very thing being interpreted inconsistently. Option C affects sampling randomness, not the model's understanding of the target format. Option D is a vague exhortation that gives no concrete signal about what 'consistent' should look like.",
+    "tags": [
+      "input-output-examples",
+      "iterative-refinement"
+    ]
+  },
+  {
+    "id": "q2-d3-cs-005",
+    "domain": "claude-code-config",
+    "scenario": "customer-support",
+    "taskStatement": "3.2",
+    "difficulty": "easy",
+    "question": "Your support repo has a skill that audits a ticket export and prints hundreds of lines of verbose diagnostic output. Teammates complain that running it floods the main conversation with noise. Which SKILL.md frontmatter setting isolates that output so it does not pollute the main context?",
+    "options": [
+      {
+        "id": "A",
+        "text": "allowed-tools to restrict which tools the skill can call"
+      },
+      {
+        "id": "B",
+        "text": "argument-hint to prompt for the required ticket file"
+      },
+      {
+        "id": "C",
+        "text": "verbose: false to suppress the diagnostic lines"
+      },
+      {
+        "id": "D",
+        "text": "context: fork to run the skill in an isolated sub-agent context"
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "context: fork runs the skill in an isolated sub-agent context, so its verbose output stays out of the main conversation and only a summary returns. Option A restricts tool access, unrelated to output isolation. Option B prompts for a parameter, not output handling. Option D is not a real SKILL.md field; the documented way to isolate verbose output is forking the context, not a verbose toggle.",
+    "tags": [
+      "context-fork",
+      "skill-md",
+      "skills"
+    ]
+  },
+  {
+    "id": "q2-d3-cg-001",
+    "domain": "claude-code-config",
+    "scenario": "code-generation",
+    "taskStatement": "3.2",
+    "difficulty": "medium",
+    "question": "You're building a custom /deploy-check slash command that walks through your team's pre-deployment verification steps. Every engineer should automatically have it the moment they clone or pull the repo. Where do you put the command file?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Inside the project repo's .claude/commands/ directory"
+      },
+      {
+        "id": "B",
+        "text": "Inside ~/.claude/commands/ on each engineer's own machine"
+      },
+      {
+        "id": "C",
+        "text": "Inside the project's root CLAUDE.md file"
+      },
+      {
+        "id": "D",
+        "text": "Inside a .claude/config.json file under a commands array"
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "Project-scoped commands belong in the repo's .claude/commands/ folder, where they're version-controlled and reach everyone automatically on clone or pull. The home-directory path is personal and isn't shared with the team. CLAUDE.md holds context and instructions, not command definitions, and the config.json commands-array approach isn't a real Claude Code mechanism.",
+    "tags": [
+      "slash-commands",
+      "commands-scope",
+      "project-level",
+      "exam-style"
+    ]
+  },
+  {
+    "id": "q2-d3-cg-002",
+    "domain": "claude-code-config",
+    "scenario": "code-generation",
+    "taskStatement": "3.4",
+    "difficulty": "medium",
+    "question": "Your task is to migrate a large legacy reporting platform from a shared database to a set of independently-owned data services. The work touches scores of files and hinges on decisions about ownership boundaries and cross-module coupling. How should you proceed?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Use plan mode first to survey the codebase, map out the dependencies, and lay out an implementation strategy before editing anything."
+      },
+      {
+        "id": "B",
+        "text": "Jump into direct execution and refactor piece by piece, letting the right boundaries emerge as you go."
+      },
+      {
+        "id": "C",
+        "text": "Stay in direct execution but front-load extremely detailed instructions prescribing exactly how each service should be laid out."
+      },
+      {
+        "id": "D",
+        "text": "Start in direct execution and only fall back to plan mode if the work turns out to be unexpectedly tangled."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "Plan mode exists for exactly this kind of large, architectural, multi-file effort: it lets you explore and design safely before committing changes. Refactoring incrementally without a plan invites expensive rework once hidden dependencies surface. The detailed-instructions option presumes you already know the correct structure, and deferring plan mode ignores that the requirements already flag the task as complex.",
+    "tags": [
+      "plan-mode",
+      "direct-execution",
+      "exam-style"
+    ]
+  },
+  {
+    "id": "q2-d3-cg-003",
+    "domain": "claude-code-config",
+    "scenario": "code-generation",
+    "taskStatement": "3.3",
+    "difficulty": "hard",
+    "question": "Your repository mixes several styles: Vue components are written with the Composition API, service-layer modules use promise-based flows with a shared error wrapper, and persistence code follows a data-mapper pattern. Spec files live right beside the code they cover (for example, cart.spec.ts sitting next to cart.ts), and you want every spec to obey one consistent set of conventions no matter where it sits. What's the most maintainable way to get Claude to apply the right conventions automatically during generation?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Add rule files under .claude/rules/ whose YAML frontmatter uses glob patterns to apply conventions conditionally according to file path"
+      },
+      {
+        "id": "B",
+        "text": "Put every convention in the root CLAUDE.md under per-area headings and trust Claude to work out which heading is relevant"
+      },
+      {
+        "id": "C",
+        "text": "Define a skill in .claude/skills/ for each code category, embedding its conventions in the SKILL.md file"
+      },
+      {
+        "id": "D",
+        "text": "Drop a dedicated CLAUDE.md into each subdirectory holding that area's conventions"
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "Glob-based rule files in .claude/rules/ (for example **/*.spec.ts) match by path no matter which directory a file lives in, which is exactly what scattered spec files need. Relying on CLAUDE.md headings leaves the choice to inference, which is unreliable. Skills must be invoked or selected, conflicting with automatic path-driven application, and a per-directory CLAUDE.md can't cover files spread across many folders.",
+    "tags": [
+      "glob-rules",
+      "frontmatter-paths",
+      "conditional-rules",
+      "exam-style"
+    ]
+  },
+  {
+    "id": "q2-d3-cg-004",
+    "domain": "claude-code-config",
+    "scenario": "code-generation",
+    "taskStatement": "3.4",
+    "difficulty": "easy",
+    "question": "A teammate pastes a clear stack trace showing a null check is missing on line 42 of a single utility file. The fix is one guard clause. Which approach best fits this task?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Enter plan mode to design an architecture before touching the file"
+      },
+      {
+        "id": "B",
+        "text": "Use direct execution to apply the well-scoped single-file fix"
+      },
+      {
+        "id": "C",
+        "text": "Spawn an Explore subagent to survey the whole codebase first"
+      },
+      {
+        "id": "D",
+        "text": "Write a migration plan covering every file that imports the utility"
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "A simple, well-scoped, single-file change with a clear stack trace is ideal for direct execution; plan mode would add overhead with no benefit. Option A applies plan mode to a trivial fix it was not designed for. Option C invokes the Explore subagent for discovery the stack trace has already done. Option D over-engineers a one-line guard clause into a sprawling migration that the task does not require.",
+    "tags": [
+      "direct-execution",
+      "plan-mode"
+    ]
+  },
+  {
+    "id": "q2-d3-cg-005",
+    "domain": "claude-code-config",
+    "scenario": "code-generation",
+    "taskStatement": "3.4",
+    "difficulty": "medium",
+    "question": "You must migrate the codebase from one HTTP client library to another, affecting 45+ files with several viable migration strategies (adapter shim vs. direct rewrites). You want to investigate options safely, then implement once a strategy is chosen. What workflow best fits?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Use direct execution throughout, fixing compile errors as they appear file by file"
+      },
+      {
+        "id": "B",
+        "text": "Stay in plan mode for the entire migration, including all 45 edits"
+      },
+      {
+        "id": "C",
+        "text": "Skip planning and ask Claude to pick a strategy silently while editing"
+      },
+      {
+        "id": "D",
+        "text": "Use plan mode to investigate and choose a strategy, then switch to direct execution to implement it"
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "Combine plan mode for the investigation and design (many files, multiple valid approaches) with direct execution for the actual implementation once the strategy is settled. Option A dives straight into editing 45+ files with no design, inviting costly rework. Option B never leaves planning, so nothing gets implemented. Option D forgoes the deliberate strategy choice the migration's multiple valid approaches demand.",
+    "tags": [
+      "plan-mode",
+      "direct-execution"
+    ]
+  },
+  {
+    "id": "q2-d3-cg-006",
+    "domain": "claude-code-config",
+    "scenario": "code-generation",
+    "taskStatement": "3.4",
+    "difficulty": "medium",
+    "question": "Before implementing a refactor, you want Claude to survey how a deprecated API is used across a large monorepo. The discovery produces a lot of verbose grep output you don't want cluttering your main conversation; you just need the conclusion. What should you use?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Dispatch the Explore subagent to isolate the verbose discovery and return a summary"
+      },
+      {
+        "id": "B",
+        "text": "Run all the searches inline in the main session and scroll past the noise"
+      },
+      {
+        "id": "C",
+        "text": "Switch to direct execution and start editing files immediately"
+      },
+      {
+        "id": "D",
+        "text": "Add the search output to the root CLAUDE.md for future reference"
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "The Explore subagent isolates verbose discovery output in its own context and returns a concise summary, preserving the main conversation's context budget. Option A floods the main session with the very noise you want to avoid. Option C skips the discovery you explicitly need before refactoring. Option D pollutes a shared memory file with transient search output that does not belong in long-term project context.",
+    "tags": [
+      "explore-subagent",
+      "plan-mode"
+    ]
+  },
+  {
+    "id": "q2-d3-cg-007",
+    "domain": "claude-code-config",
+    "scenario": "code-generation",
+    "taskStatement": "3.5",
+    "difficulty": "medium",
+    "question": "You want Claude to implement a parser for a tricky log format. You decide to drive development by writing a test suite first, then iterating. How does test-driven iteration best proceed with Claude Code?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Write the implementation first, then ask Claude to add tests that pass"
+      },
+      {
+        "id": "B",
+        "text": "Describe the format in prose and trust Claude to get it right in one shot"
+      },
+      {
+        "id": "C",
+        "text": "Skip tests and lower the temperature for more deterministic parsing"
+      },
+      {
+        "id": "D",
+        "text": "Write the test suite first, then iterate by sharing the failing test output with Claude"
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "Test-driven iteration means writing the test suite first, then iterating by feeding the concrete failure output back to Claude so it converges on a correct implementation. Option A inverts the loop, letting tests rubber-stamp whatever was built. Option B abandons the iterative loop entirely. Option D removes the verification signal and misuses temperature, which controls sampling, not correctness.",
+    "tags": [
+      "tdd-iteration",
+      "iterative-refinement"
+    ]
+  },
+  {
+    "id": "q2-d3-cg-008",
+    "domain": "claude-code-config",
+    "scenario": "code-generation",
+    "taskStatement": "3.5",
+    "difficulty": "hard",
+    "question": "You ask Claude to add a distributed cache layer in a domain you don't know well. You're worried it will overlook cache invalidation, stampede protection, and failure modes if it just starts coding. What technique surfaces these considerations before implementation?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Provide three input/output examples of cached responses"
+      },
+      {
+        "id": "B",
+        "text": "Tell Claude to write all the code, then review it for gaps afterward"
+      },
+      {
+        "id": "C",
+        "text": "Use the interview pattern: have Claude ask you questions to surface considerations before implementing"
+      },
+      {
+        "id": "D",
+        "text": "Fix each concern in a separate later session once bugs appear"
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "The interview pattern has Claude ask clarifying questions first, surfacing considerations like cache invalidation and failure modes before any code is written — ideal in an unfamiliar domain. Option A communicates a data shape, not design tradeoffs. Option B defers gap-finding to post-hoc review, after the flawed design is already coded. Option D reacts to bugs instead of preventing them up front.",
+    "tags": [
+      "interview-pattern",
+      "iterative-refinement"
+    ]
+  },
+  {
+    "id": "q2-d3-cg-009",
+    "domain": "claude-code-config",
+    "scenario": "code-generation",
+    "taskStatement": "3.5",
+    "difficulty": "medium",
+    "question": "You discovered four bugs while testing a checkout flow. Three are independent (a typo, a wrong label, a missing import). The fourth is a race condition that interacts with the retry logic and the idempotency key. How should you communicate these to Claude?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Report all four bugs in one giant message and let Claude sort them out"
+      },
+      {
+        "id": "B",
+        "text": "Fix the three independent bugs sequentially, and give the race condition with all its interacting details in a single dedicated message"
+      },
+      {
+        "id": "C",
+        "text": "Fix the race condition piece by piece across several messages, one detail at a time"
+      },
+      {
+        "id": "D",
+        "text": "Put all four bugs in the CLAUDE.md so they load automatically"
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Independent issues are fixed cleanly one at a time, while interacting issues must be presented together in a single message so Claude sees the full picture (retry logic, idempotency key, race). Option A blends independent and interacting bugs, losing the structure. Option C splits an interacting problem across messages, hiding the interactions. Option D misuses CLAUDE.md, which is for durable context, not a transient bug list.",
+    "tags": [
+      "interacting-vs-independent",
+      "iterative-refinement"
+    ]
+  },
+  {
+    "id": "q2-d3-cg-010",
+    "domain": "claude-code-config",
+    "scenario": "code-generation",
+    "taskStatement": "3.2",
+    "difficulty": "medium",
+    "question": "Your team uses a shared /scaffold-endpoint skill, but you personally prefer a variant that also generates OpenTelemetry spans. You want your variant without changing the behavior teammates rely on. What is the cleanest approach?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Edit the shared .claude/skills/scaffold-endpoint to add your spans"
+      },
+      {
+        "id": "B",
+        "text": "Create a personal skill variant under a different name in ~/.claude/skills/"
+      },
+      {
+        "id": "C",
+        "text": "Override the team skill by adding a duplicate in the project's .claude/skills/"
+      },
+      {
+        "id": "D",
+        "text": "Add your span instructions to the project root CLAUDE.md"
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "A personal skill variant with a different name in ~/.claude/skills/ stays user-scoped and never affects teammates. Option A mutates the shared skill, changing behavior for everyone. Option C commits a duplicate to the project repo, again exposing it to the team and risking collisions. Option D forces your personal preference into always-loaded team context, affecting everyone who clones the repo.",
+    "tags": [
+      "personal-variant",
+      "skills",
+      "user-level"
+    ]
+  },
+  {
+    "id": "q2-d3-cg-011",
+    "domain": "claude-code-config",
+    "scenario": "code-generation",
+    "taskStatement": "3.2",
+    "difficulty": "easy",
+    "question": "Your team debates whether a set of universal naming and formatting standards (apply to every file, every session) should be a skill or live in CLAUDE.md. What is the right choice and why?",
+    "options": [
+      {
+        "id": "A",
+        "text": "A skill, because skills are always loaded into every conversation"
+      },
+      {
+        "id": "B",
+        "text": "CLAUDE.md, because these are universal, always-loaded standards rather than on-demand capabilities"
+      },
+      {
+        "id": "C",
+        "text": "A skill, so the standards only load when explicitly invoked"
+      },
+      {
+        "id": "D",
+        "text": "Neither; put them in a slash command developers run each session"
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Universal standards that should apply every session belong in CLAUDE.md, which is always loaded, whereas skills are on-demand capabilities invoked when needed. Option A misstates skills as always-loaded. Option C correctly describes skills as on-demand but that contradicts the universal, always-on requirement. Option D requires manual invocation every session, the exact friction the always-loaded memory file removes.",
+    "tags": [
+      "skills",
+      "claude-md-hierarchy"
+    ]
+  },
+  {
+    "id": "q2-d3-cg-012",
+    "domain": "claude-code-config",
+    "scenario": "code-generation",
+    "taskStatement": "3.2",
+    "difficulty": "hard",
+    "question": "A skill that generates database migrations must never run arbitrary shell commands or fetch from the network during its execution; it should only read and write migration files. Which SKILL.md frontmatter field enforces this restriction?",
+    "options": [
+      {
+        "id": "A",
+        "text": "context: fork to isolate the skill's context"
+      },
+      {
+        "id": "B",
+        "text": "argument-hint to specify which tools are allowed"
+      },
+      {
+        "id": "C",
+        "text": "sandbox: strict to disable shell and network access"
+      },
+      {
+        "id": "D",
+        "text": "allowed-tools to restrict the skill to only file read/write tools"
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "allowed-tools in SKILL.md frontmatter restricts which tools the skill may use during execution, so you can limit it to file read/write and exclude shell and network tools. Option A isolates context but does not restrict tool access. Option B prompts for parameters, unrelated to permissions. Option D is not a real SKILL.md field; tool restriction is expressed via allowed-tools, not a sandbox flag.",
+    "tags": [
+      "allowed-tools",
+      "skill-md",
+      "skills"
+    ]
+  },
+  {
+    "id": "q2-d3-cg-013",
+    "domain": "claude-code-config",
+    "scenario": "code-generation",
+    "taskStatement": "3.2",
+    "difficulty": "easy",
+    "question": "You are writing a /generate-fixture skill that always needs the entity name to scaffold a test fixture. You want Claude to prompt the user for that required parameter when the skill is invoked without it. Which frontmatter field do you use?",
+    "options": [
+      {
+        "id": "A",
+        "text": "argument-hint to prompt for the required entity-name parameter"
+      },
+      {
+        "id": "B",
+        "text": "allowed-tools to declare the entity-name argument"
+      },
+      {
+        "id": "C",
+        "text": "context: fork to capture the missing argument"
+      },
+      {
+        "id": "D",
+        "text": "required-args: true to force the prompt"
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "argument-hint declares and prompts for the parameters a skill needs, so invoking it without the entity name triggers the hint. Option B restricts tool access, not arguments. Option C isolates execution context, unrelated to parameter prompting. Option D is not a real frontmatter field; the documented mechanism for prompting required params is argument-hint.",
+    "tags": [
+      "argument-hint",
+      "skill-md",
+      "skills"
+    ]
+  },
+  {
+    "id": "q2-d3-dp-001",
+    "domain": "claude-code-config",
+    "scenario": "developer-productivity",
+    "taskStatement": "3.1",
+    "difficulty": "easy",
+    "question": "A developer added her favorite verbose-logging and commit-message preferences to the project's root CLAUDE.md. Teammates complain the assistant now nags them about her personal style on every task. What is the correct fix?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Keep them in root CLAUDE.md but wrap them in a 'personal' header"
+      },
+      {
+        "id": "B",
+        "text": "Delete the preferences entirely so no one can use them"
+      },
+      {
+        "id": "C",
+        "text": "Move the personal preferences to her user-level ~/.claude/CLAUDE.md, which is not shared via version control"
+      },
+      {
+        "id": "D",
+        "text": "Move them to a directory-level CLAUDE.md in the src folder"
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "Personal preferences belong in the user-level ~/.claude/CLAUDE.md, which is private and not committed, so teammates are unaffected. Option A leaves them in the shared, version-controlled file where everyone still loads them regardless of the header. Option B discards preferences she legitimately wants for herself. Option D still commits them to the repo, just scoped to a directory, so teammates working there still inherit them.",
+    "tags": [
+      "user-level",
+      "project-level",
+      "claude-md-hierarchy"
+    ]
+  },
+  {
+    "id": "q2-d3-dp-002",
+    "domain": "claude-code-config",
+    "scenario": "developer-productivity",
+    "taskStatement": "3.1",
+    "difficulty": "hard",
+    "question": "The team's root CLAUDE.md has ballooned to 1,200 lines mixing git workflow, testing policy, security rules, and style guides, and edits routinely conflict in PRs. They want a maintainable structure where each concern is a self-contained file but still loaded as memory. What is the best approach?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Split the concerns into separate files under .claude/rules/ instead of one monolithic CLAUDE.md"
+      },
+      {
+        "id": "B",
+        "text": "Keep everything in one CLAUDE.md but add a table of contents at the top"
+      },
+      {
+        "id": "C",
+        "text": "Move all of it to each developer's ~/.claude/CLAUDE.md to reduce repo churn"
+      },
+      {
+        "id": "D",
+        "text": "Delete the least-used sections until the file is short again"
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "A .claude/rules/ directory is the documented alternative to a monolithic CLAUDE.md: each concern becomes a self-contained rule file, reducing merge conflicts while staying version-controlled. Option B keeps the monolith and its conflict surface. Option C scatters team policy into personal, unshared files, breaking consistency. Option D loses important standards rather than restructuring them.",
+    "tags": [
+      "conditional-rules",
+      "claude-md-hierarchy",
+      "project-level"
+    ]
+  },
+  {
+    "id": "q2-d3-dp-003",
+    "domain": "claude-code-config",
+    "scenario": "developer-productivity",
+    "taskStatement": "3.1",
+    "difficulty": "easy",
+    "question": "A new teammate reports that Claude Code ignores the team's branch-naming convention, even though a senior engineer insists 'it's been configured for months.' The convention works perfectly on the senior engineer's machine. What is the most likely root cause?",
+    "options": [
+      {
+        "id": "A",
+        "text": "The repo's .claude directory is gitignored, so no one gets it"
+      },
+      {
+        "id": "B",
+        "text": "The convention lives in the senior engineer's user-level ~/.claude/CLAUDE.md instead of the project-level file"
+      },
+      {
+        "id": "C",
+        "text": "The teammate forgot to lower the model temperature"
+      },
+      {
+        "id": "D",
+        "text": "Claude Code only loads CLAUDE.md after the first commit"
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "The classic diagnosis: the instruction works for one person because it sits in their personal user-level CLAUDE.md, which is never shared via version control, so new teammates who clone the repo never receive it. Option A is possible but the symptom (works only for the senior engineer) points squarely at a user-level file. Option C is unrelated to memory loading. Option D invents a non-existent loading rule.",
+    "tags": [
+      "user-level",
+      "project-level",
+      "claude-md-hierarchy",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d3-dp-004",
+    "domain": "claude-code-config",
+    "scenario": "developer-productivity",
+    "taskStatement": "3.1",
+    "difficulty": "medium",
+    "question": "Your monorepo has a top-level CLAUDE.md with org-wide rules, but the payments/ package has additional PCI-related conventions that should apply only when working inside that package. What is the idiomatic way to scope those conventions?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Append the PCI conventions to the root CLAUDE.md so they're always present"
+      },
+      {
+        "id": "B",
+        "text": "Put the PCI conventions in each developer's user-level CLAUDE.md"
+      },
+      {
+        "id": "C",
+        "text": "Create a slash command developers must run when entering payments/"
+      },
+      {
+        "id": "D",
+        "text": "Place a directory-level CLAUDE.md inside payments/ with the package-specific conventions"
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "Directory-level CLAUDE.md files apply package-specific conventions when working within that subtree, layering on top of the root memory. Option A pollutes the global context with rules irrelevant outside payments/. Option B uses personal, unshared files for team conventions, so they won't reach everyone. Option D requires manual invocation, defeating the automatic, location-aware loading the hierarchy provides.",
+    "tags": [
+      "directory-level",
+      "claude-md-hierarchy",
+      "project-level"
+    ]
+  },
+  {
+    "id": "q2-d3-dp-005",
+    "domain": "claude-code-config",
+    "scenario": "developer-productivity",
+    "taskStatement": "3.1",
+    "difficulty": "medium",
+    "question": "After a teammate edited several memory files, Claude Code's behavior became inconsistent: sometimes it follows a rule, sometimes not. You suspect a duplicate or stale memory file is shadowing the intended one. What is the fastest first step to confirm which files are active?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Run /memory to list the currently loaded memory files and their precedence"
+      },
+      {
+        "id": "B",
+        "text": "Restart the machine to clear any cached memory"
+      },
+      {
+        "id": "C",
+        "text": "Search the entire disk for every file named CLAUDE.md"
+      },
+      {
+        "id": "D",
+        "text": "Re-add the rule to the root CLAUDE.md and hope it wins"
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "The /memory command lists which memory files are loaded, letting you spot a stale or duplicate file shadowing the intended one and diagnose the inconsistency directly. Option A is a superstition; memory loading is not fixed by reboots. Option C is slow and unstructured compared to the built-in command. Option D piles another rule on without diagnosing which file is actually winning.",
+    "tags": [
+      "memory-command",
+      "claude-md-hierarchy",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d3-dp-006",
+    "domain": "claude-code-config",
+    "scenario": "developer-productivity",
+    "taskStatement": "3.1",
+    "difficulty": "medium",
+    "question": "Your CLAUDE.md references coding standards stored in docs/standards/api.md and docs/standards/ui.md. You want CLAUDE.md to pull those files in automatically rather than duplicating their contents, so the standards have a single source of truth. What syntax accomplishes this?",
+    "options": [
+      {
+        "id": "A",
+        "text": "A Markdown link like [API standards](docs/standards/api.md)"
+      },
+      {
+        "id": "B",
+        "text": "An HTML <include> tag pointing at each file"
+      },
+      {
+        "id": "C",
+        "text": "A frontmatter 'sources:' list at the top of CLAUDE.md"
+      },
+      {
+        "id": "D",
+        "text": "An @import reference such as @docs/standards/api.md in CLAUDE.md"
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "The @import syntax (e.g., @docs/standards/api.md) pulls an external file's contents into CLAUDE.md, giving the standards a single source of truth without duplication. Option A is just a hyperlink; it does not load the file's contents into memory. Option B is not supported. Option D invents a frontmatter field; importing external files is done with @import references, not a sources list.",
+    "tags": [
+      "at-import",
+      "claude-md-hierarchy"
+    ]
+  },
+  {
+    "id": "q2-d3-dp-007",
+    "domain": "claude-code-config",
+    "scenario": "developer-productivity",
+    "taskStatement": "3.4",
+    "difficulty": "medium",
+    "question": "You're adding a single new validation check to one form-handler function. The change is well-scoped and you know exactly what to write. A colleague suggests entering plan mode first. What is the best response?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Agree; every change benefits from plan mode regardless of size"
+      },
+      {
+        "id": "B",
+        "text": "Decline; direct execution fits a simple, well-scoped single-function change"
+      },
+      {
+        "id": "C",
+        "text": "Use the Explore subagent to survey the codebase before adding the check"
+      },
+      {
+        "id": "D",
+        "text": "Write a full architectural plan to be safe"
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Direct execution is appropriate for simple, well-scoped changes like adding one validation check to a single function; plan mode's exploration overhead is unwarranted. Option A overgeneralizes plan mode to trivial edits. Option C invokes discovery that is unnecessary when you already know the exact change. Option D applies heavyweight architectural planning to a one-line check, the opposite of right-sizing the workflow.",
+    "tags": [
+      "direct-execution",
+      "plan-mode"
+    ]
+  },
+  {
+    "id": "q2-d3-dp-008",
+    "domain": "claude-code-config",
+    "scenario": "developer-productivity",
+    "taskStatement": "3.4",
+    "difficulty": "medium",
+    "question": "You need to choose how to integrate a new search backend: via a direct SDK, a sidecar service, or an existing message bus. The choice has long-term architectural consequences and you haven't decided yet. Which mode should you start in?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Direct execution, wiring up the SDK approach immediately to save time"
+      },
+      {
+        "id": "B",
+        "text": "Direct execution, since integration is just plumbing"
+      },
+      {
+        "id": "C",
+        "text": "Neither; let Claude pick an approach silently and proceed"
+      },
+      {
+        "id": "D",
+        "text": "Plan mode, to explore the options and decide the integration approach before committing"
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "When multiple valid approaches carry architectural consequences and the decision is unmade, plan mode lets you explore and choose before committing, preventing costly rework. Option A locks in one approach prematurely. Option B dismisses a genuinely architectural decision as trivial plumbing. Option D removes your deliberate involvement in a consequential choice that should be reasoned through explicitly.",
+    "tags": [
+      "plan-mode",
+      "direct-execution"
+    ]
+  },
+  {
+    "id": "q2-d3-dp-009",
+    "domain": "claude-code-config",
+    "scenario": "developer-productivity",
+    "taskStatement": "3.4",
+    "difficulty": "hard",
+    "question": "You want to understand how authentication flows through a large unfamiliar service before proposing a refactor. The investigation will read dozens of files and produce lengthy notes you don't want consuming your main session's context. What is the best way to run this discovery?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Read every file in the main session and keep all the notes inline"
+      },
+      {
+        "id": "B",
+        "text": "Dispatch the Explore subagent to investigate and return a concise summary, keeping the verbose reading out of the main context"
+      },
+      {
+        "id": "C",
+        "text": "Start direct execution and refactor as you read"
+      },
+      {
+        "id": "D",
+        "text": "Lower the temperature so the exploration produces shorter notes"
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "The Explore subagent isolates verbose, file-heavy discovery in its own context and returns a summary, preserving the main session's context for the refactor decision. Option A consumes the main context with raw file reads. Option C edits before understanding the auth flow, the rework risk plan mode and exploration exist to avoid. Option D misuses temperature, which controls sampling randomness, not output length or context usage.",
+    "tags": [
+      "explore-subagent",
+      "plan-mode"
+    ]
+  },
+  {
+    "id": "q2-d3-dp-010",
+    "domain": "claude-code-config",
+    "scenario": "developer-productivity",
+    "taskStatement": "3.5",
+    "difficulty": "medium",
+    "question": "Claude keeps producing commit messages in a style you don't want; your prose description of 'a clean, conventional style' is being interpreted differently each time. What most reliably aligns its output to your expectation?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Add more adjectives describing the ideal commit message"
+      },
+      {
+        "id": "B",
+        "text": "Provide two or three example commit messages showing the exact desired format"
+      },
+      {
+        "id": "C",
+        "text": "Tell Claude to follow industry best practices"
+      },
+      {
+        "id": "D",
+        "text": "Raise the temperature for more varied wording"
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Concrete examples are the most effective way to communicate an expected format when prose is interpreted inconsistently; two or three sample commit messages pin down the style. Option A adds the very prose that is being misread. Option C points to a vague external standard without showing the target. Option D increases variability, worsening the inconsistency you are trying to eliminate.",
+    "tags": [
+      "input-output-examples",
+      "iterative-refinement"
+    ]
+  },
+  {
+    "id": "q2-d3-dp-011",
+    "domain": "claude-code-config",
+    "scenario": "developer-productivity",
+    "taskStatement": "3.5",
+    "difficulty": "medium",
+    "question": "You're about to have Claude implement an event-sourcing layer, a pattern your team has never used. You worry it will miss subtleties like idempotent projections and replay ordering. What is the most effective way to draw out these concerns before coding starts?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Have Claude implement it, then list whatever it missed"
+      },
+      {
+        "id": "B",
+        "text": "Provide three input/output examples of events and projections"
+      },
+      {
+        "id": "C",
+        "text": "Use the interview pattern, asking Claude to question you about edge cases and failure modes first"
+      },
+      {
+        "id": "D",
+        "text": "Break the work into independent tickets fixed one at a time"
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "The interview pattern has Claude ask you questions up front, surfacing subtle considerations like idempotent projections and replay ordering before implementation, which is especially valuable in an unfamiliar domain. Option A finds gaps only after coding the flawed design. Option B communicates data shape, not design risks. Option D treats interacting concerns as independent tickets, hiding their interactions.",
+    "tags": [
+      "interview-pattern",
+      "iterative-refinement"
+    ]
+  },
+  {
+    "id": "q2-d3-dp-012",
+    "domain": "claude-code-config",
+    "scenario": "developer-productivity",
+    "taskStatement": "3.5",
+    "difficulty": "hard",
+    "question": "QA filed five issues. Four are unrelated cosmetic fixes in different components. The fifth involves a deadlock that emerges only when the connection pool, the retry policy, and the transaction timeout interact. What is the best way to feed these to Claude?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Send all five in one message and let Claude prioritize them"
+      },
+      {
+        "id": "B",
+        "text": "Address the four cosmetic issues sequentially, and present the deadlock with all three interacting factors together in one message"
+      },
+      {
+        "id": "C",
+        "text": "Split the deadlock into three separate messages, one per factor, to keep messages short"
+      },
+      {
+        "id": "D",
+        "text": "Record all five issues in the project CLAUDE.md so they're always loaded"
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Independent issues are best fixed sequentially, while the deadlock's interacting factors (pool, retry, timeout) must be presented together so Claude can reason about their interaction. Option A mixes independent and interacting issues, losing structure. Option C fragments an interacting problem across messages, concealing the interactions. Option D abuses CLAUDE.md, which holds durable context, not a transient defect queue.",
+    "tags": [
+      "interacting-vs-independent",
+      "iterative-refinement"
+    ]
+  },
+  {
+    "id": "q2-d3-dp-013",
+    "domain": "claude-code-config",
+    "scenario": "developer-productivity",
+    "taskStatement": "3.2",
+    "difficulty": "easy",
+    "question": "You built a handy /triage-flaky-tests slash command and want it shared with the whole team via the repository so everyone gets it on pull. Where does it belong?",
+    "options": [
+      {
+        "id": "A",
+        "text": "In ~/.claude/commands/ on your machine"
+      },
+      {
+        "id": "B",
+        "text": "In the root CLAUDE.md as a documented procedure"
+      },
+      {
+        "id": "C",
+        "text": "In .claude/commands/ in the project repository"
+      },
+      {
+        "id": "D",
+        "text": "In a personal dotfiles repo each teammate clones separately"
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "Project-scoped commands in .claude/commands/ are version-controlled and reach every teammate automatically on clone or pull. Option A is user-scoped and personal, so it is not shared. Option B documents a procedure but does not create an invokable command. Option D relies on each teammate manually managing a separate dotfiles repo, defeating automatic distribution through the project itself.",
+    "tags": [
+      "commands-scope",
+      "project-level",
+      "slash-commands"
+    ]
+  },
+  {
+    "id": "q2-d3-ci-001",
+    "domain": "claude-code-config",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "3.6",
+    "difficulty": "medium",
+    "question": "Your CI step calls claude \"Summarize the changes in this commit\" but the build stalls forever. The logs show Claude Code sitting there waiting for interactive input. What's the right way to invoke Claude Code inside an automated build?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Pass the -p flag: claude -p \"Summarize the changes in this commit\""
+      },
+      {
+        "id": "B",
+        "text": "Export CLAUDE_NONINTERACTIVE=1 in the environment before invoking the command"
+      },
+      {
+        "id": "C",
+        "text": "Feed stdin from /dev/null: claude \"Summarize the changes in this commit\" < /dev/null"
+      },
+      {
+        "id": "D",
+        "text": "Pass the --ci flag: claude --ci \"Summarize the changes in this commit\""
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "The -p (--print) flag is the documented non-interactive mode: it runs the prompt, writes the result to stdout, and exits. The other choices invent settings or flags that don't exist (CLAUDE_NONINTERACTIVE, --ci) or apply a generic Unix stdin trick that doesn't match how Claude Code expects to be driven in automation.",
+    "tags": [
+      "p-flag",
+      "fake-flags",
+      "exam-style"
+    ]
+  },
+  {
+    "id": "q2-d3-ci-002",
+    "domain": "claude-code-config",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "3.6",
+    "difficulty": "easy",
+    "question": "Your CI job posts Claude's PR review as inline comments by parsing its output. Right now Claude returns free-form prose and the parser breaks constantly. You want stable, machine-parseable findings. What flag should you add?",
+    "options": [
+      {
+        "id": "A",
+        "text": "--output-format json to emit structured, machine-parseable output"
+      },
+      {
+        "id": "B",
+        "text": "--pretty to format the prose more cleanly"
+      },
+      {
+        "id": "C",
+        "text": "--verbose so the parser has more text to work with"
+      },
+      {
+        "id": "D",
+        "text": "--markdown to wrap findings in code fences"
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "--output-format json makes Claude Code emit structured output that a CI script can parse reliably into inline PR comments, eliminating brittle prose scraping. Option A still produces prose, just tidier. Option C adds more unstructured text, making parsing harder. Option D wraps prose in fences but does not give the predictable schema a parser needs; JSON output is the documented mechanism.",
+    "tags": [
+      "output-format-json",
+      "p-flag"
+    ]
+  },
+  {
+    "id": "q2-d3-ci-003",
+    "domain": "claude-code-config",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "3.6",
+    "difficulty": "hard",
+    "question": "Your pipeline needs Claude's findings to conform to a fixed shape (each finding has severity, file, line, message) so downstream tooling can ingest them without defensive parsing. Beyond requesting JSON, what flag enforces that exact structure?",
+    "options": [
+      {
+        "id": "A",
+        "text": "--strict to reject malformed output"
+      },
+      {
+        "id": "B",
+        "text": "--schema-validate pointing at a linter config"
+      },
+      {
+        "id": "C",
+        "text": "--format=typed to infer types from the prompt"
+      },
+      {
+        "id": "D",
+        "text": "--json-schema to constrain the output to a provided schema"
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "--json-schema constrains Claude Code's output to a supplied schema, guaranteeing each finding matches the required fields so downstream tooling can ingest it without defensive parsing. Option A is a non-existent generic flag. Option B references a linter config, not output shaping. Option D invents a typed-inference flag; the documented way to enforce structure is providing a JSON schema via --json-schema.",
+    "tags": [
+      "json-schema",
+      "output-format-json"
+    ]
+  },
+  {
+    "id": "q2-d3-ci-004",
+    "domain": "claude-code-config",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "3.6",
+    "difficulty": "hard",
+    "question": "In your pipeline, the same Claude Code session that generated a feature is then asked to review its own diff for defects. Reviewers notice it rarely flags problems in the code it just wrote. What change most improves review quality?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Ask the same session to review twice and merge the results"
+      },
+      {
+        "id": "B",
+        "text": "Increase the review prompt's length with more checklist items"
+      },
+      {
+        "id": "C",
+        "text": "Lower the temperature of the generating session"
+      },
+      {
+        "id": "D",
+        "text": "Run the review in an independent Claude Code instance separate from the one that wrote the code"
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "A session that generated code is less effective reviewing its own changes; an independent review instance, without the generating session's context and assumptions, catches more defects. Option A repeats the same biased session. Option B adds checklist items but keeps the self-review blind spot. Option D tweaks sampling, which does not address the fundamental conflict of a session reviewing its own output.",
+    "tags": [
+      "session-isolation",
+      "output-format-json"
+    ]
+  },
+  {
+    "id": "q2-d3-ci-005",
+    "domain": "claude-code-config",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "3.6",
+    "difficulty": "hard",
+    "question": "On each push, your CI re-runs Claude Code's review and posts comments. Developers complain it re-posts the same findings they already addressed or acknowledged, cluttering the PR. How should you change the re-run so it reports only new issues?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Suppress all comments after the first run regardless of new findings"
+      },
+      {
+        "id": "B",
+        "text": "Include the prior review findings in the re-run's context so Claude reports only new or unaddressed issues"
+      },
+      {
+        "id": "C",
+        "text": "Delete and re-post every comment on each run for a clean slate"
+      },
+      {
+        "id": "D",
+        "text": "Raise the severity threshold until duplicates stop appearing"
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Feeding the prior findings into the re-run's context lets Claude compare against what was already reported and surface only new or unaddressed issues, avoiding duplicate comments. Option A silences legitimate new findings after run one. Option C creates churn and notification noise without solving duplication. Option D hides duplicates by also dropping genuine lower-severity issues, degrading review coverage.",
+    "tags": [
+      "prior-findings",
+      "session-isolation"
+    ]
+  },
+  {
+    "id": "q2-d3-ci-006",
+    "domain": "claude-code-config",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "3.6",
+    "difficulty": "medium",
+    "question": "Your CI-invoked Claude Code review keeps flagging style choices the team has deliberately standardized on, because it lacks knowledge of your testing standards, fixtures, and review criteria. What is the right way to supply that project context to the CI run?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Hardcode the standards into the pipeline YAML as comments"
+      },
+      {
+        "id": "B",
+        "text": "Pass the standards as command-line arguments on every invocation"
+      },
+      {
+        "id": "C",
+        "text": "Keep the testing standards, fixtures, and review criteria in CLAUDE.md, which the CI-invoked Claude Code loads as project context"
+      },
+      {
+        "id": "D",
+        "text": "Store the standards in each developer's user-level CLAUDE.md"
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "CLAUDE.md supplies project context (testing standards, fixtures, review criteria) to a CI-invoked Claude Code run, so the review aligns with team conventions rather than flagging deliberate choices. Option A buries standards in YAML comments Claude never reads. Option B is brittle and verbose to maintain. Option D uses personal files absent from the repo, so the CI runner never loads them.",
+    "tags": [
+      "project-level",
+      "claude-md-hierarchy"
+    ]
+  },
+  {
+    "id": "q2-d3-ci-007",
+    "domain": "claude-code-config",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "3.6",
+    "difficulty": "medium",
+    "question": "You ask Claude Code in CI to generate additional unit tests for a module on each PR. It keeps producing tests that duplicate scenarios already covered in the existing suite, inflating runtime. What change avoids the duplication?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Run the generator twice and deduplicate by hand afterward"
+      },
+      {
+        "id": "B",
+        "text": "Provide the existing test files in context so test generation avoids duplicate scenarios"
+      },
+      {
+        "id": "C",
+        "text": "Tell Claude to be creative and write entirely new tests"
+      },
+      {
+        "id": "D",
+        "text": "Lower the temperature so it generates fewer tests overall"
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Providing the existing test files as context lets Claude see what is already covered and generate only new, non-duplicate scenarios. Option A wastes effort cleaning up after the fact. Option C gives no information about existing coverage, so overlap continues. Option D may reduce volume but does nothing to prevent the specific overlap, since Claude still can't see what is already tested.",
+    "tags": [
+      "prior-findings",
+      "project-level"
+    ]
+  },
+  {
+    "id": "q2-d3-ci-008",
+    "domain": "claude-code-config",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "3.6",
+    "difficulty": "easy",
+    "question": "A teammate proposes detecting CI mode by setting CLAUDE_HEADLESS=true and adding a --batch flag to prevent interactive hangs. Your build still hangs. What actually fixes non-interactive execution?",
+    "options": [
+      {
+        "id": "A",
+        "text": "The -p (--print) flag, the documented non-interactive mode"
+      },
+      {
+        "id": "B",
+        "text": "Keep CLAUDE_HEADLESS=true; the issue is elsewhere"
+      },
+      {
+        "id": "C",
+        "text": "Replace --batch with --no-tty"
+      },
+      {
+        "id": "D",
+        "text": "Pipe yes into the command to auto-answer prompts"
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "The -p / --print flag is the documented way to run Claude Code non-interactively in a pipeline; it processes the prompt, prints to stdout, and exits without waiting for input. Option B keeps a non-existent env var. Option C swaps one invented flag for another. Option D is a fragile Unix hack that doesn't address Claude Code's actual non-interactive syntax.",
+    "tags": [
+      "p-flag",
+      "fake-flags"
+    ]
+  },
+  {
+    "id": "q2-d3-ci-009",
+    "domain": "claude-code-config",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "3.6",
+    "difficulty": "medium",
+    "question": "A CI engineer wants to commit a personal API token into the repo's .claude/settings.json so the pipeline 'just works' for everyone. What is the correct guidance?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Commit it; .claude files are private to the team anyway"
+      },
+      {
+        "id": "B",
+        "text": "Commit it but obfuscate the token with base64 encoding"
+      },
+      {
+        "id": "C",
+        "text": "Never commit secrets; supply credentials via the CI system's secret store and environment, not version-controlled files"
+      },
+      {
+        "id": "D",
+        "text": "Put the token in the root CLAUDE.md so Claude can read it when needed"
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "Secrets must never be committed; credentials belong in the CI platform's secret store and are injected via environment variables, not version-controlled files. Option A wrongly assumes repo files are private; anyone with repo access (and history) sees them. Option B is trivially reversible and not encryption. Option D embeds a live secret into shared project memory, the worst exposure.",
+    "tags": [
+      "project-level",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d3-ci-010",
+    "domain": "claude-code-config",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "3.6",
+    "difficulty": "medium",
+    "question": "Your CI step pipes Claude Code's JSON review output into a script that creates inline GitHub comments, but the script intermittently fails when Claude prepends a friendly sentence before the JSON. What combination most reliably yields clean machine-parseable output?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Keep interactive mode and strip the leading sentence with a regex"
+      },
+      {
+        "id": "B",
+        "text": "Use -p for non-interactive mode together with --output-format json so only structured output is emitted"
+      },
+      {
+        "id": "C",
+        "text": "Add --verbose and parse the largest JSON-looking block"
+      },
+      {
+        "id": "D",
+        "text": "Set CLAUDE_HEADLESS=true and --batch to force JSON"
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Combining -p (non-interactive) with --output-format json makes Claude Code emit only structured output to stdout, so the script gets clean JSON without stray prose. Option A patches symptoms with brittle regex while staying interactive. Option C still relies on heuristic scraping. Option D uses non-existent flags (CLAUDE_HEADLESS, --batch) that do nothing.",
+    "tags": [
+      "p-flag",
+      "output-format-json",
+      "fake-flags"
+    ]
+  },
+  {
+    "id": "q2-d3-ci-011",
+    "domain": "claude-code-config",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "3.6",
+    "difficulty": "hard",
+    "question": "Your release pipeline both generates a changelog and then reviews the generated changelog for accuracy in the same Claude Code session. Reviews are shallow. A colleague says 'just add more review instructions.' What is the deeper root cause and fix?",
+    "options": [
+      {
+        "id": "A",
+        "text": "The prompt is too short; add more review instructions as suggested"
+      },
+      {
+        "id": "B",
+        "text": "The model temperature is too high; lower it for stricter review"
+      },
+      {
+        "id": "C",
+        "text": "The pipeline runs too fast; add a delay between generation and review"
+      },
+      {
+        "id": "D",
+        "text": "The reviewer shares the generator's session and assumptions; run the review in an independent instance for genuine scrutiny"
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "The root cause is session context isolation: a session reviewing its own output inherits the generator's assumptions and under-scrutinizes. An independent review instance restores genuine critique. Option A adds a layer of instructions over the structural problem. Option B misattributes the issue to sampling. Option D's timing has no bearing on the shared-context bias driving shallow reviews.",
+    "tags": [
+      "session-isolation",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d3-ci-012",
+    "domain": "claude-code-config",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "3.6",
+    "difficulty": "medium",
+    "question": "Your nightly job runs Claude Code to generate integration tests but they don't follow the team's fixture-loading and naming standards, so they fail review. Where should those standards live so the CI-invoked run applies them automatically?",
+    "options": [
+      {
+        "id": "A",
+        "text": "In a wiki page linked from the pipeline description"
+      },
+      {
+        "id": "B",
+        "text": "In each maintainer's user-level ~/.claude/CLAUDE.md"
+      },
+      {
+        "id": "C",
+        "text": "In the project's CLAUDE.md, which the CI run loads as context (fixtures, naming, testing standards)"
+      },
+      {
+        "id": "D",
+        "text": "Hardcoded as a long --append-system-prompt string in the YAML"
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "Project CLAUDE.md supplies the testing standards, fixtures, and naming conventions to the CI-invoked Claude Code so generated tests conform automatically. Option A is documentation Claude never reads. Option B uses personal files that aren't in the repo, so the CI runner won't have them. Option D is brittle and duplicates standards that belong in version-controlled project memory.",
+    "tags": [
+      "project-level",
+      "claude-md-hierarchy"
+    ]
+  },
+  {
+    "id": "q2-d3-ci-013",
+    "domain": "claude-code-config",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "3.6",
+    "difficulty": "easy",
+    "question": "Your PR-review bot must post each finding as a structured object that your GitHub Action maps to a specific line. You already added -p for non-interactive mode. Which additional flag yields output your Action can map without guesswork?",
+    "options": [
+      {
+        "id": "A",
+        "text": "--quiet to reduce output noise"
+      },
+      {
+        "id": "B",
+        "text": "--summary to shorten the review"
+      },
+      {
+        "id": "C",
+        "text": "--color=never to strip ANSI codes"
+      },
+      {
+        "id": "D",
+        "text": "--output-format json to emit structured findings"
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "--output-format json emits structured findings the GitHub Action can map directly to lines, eliminating guesswork from prose parsing. Option A only reduces noise but still leaves unstructured prose. Option C strips colors but does not impose structure. Option D shortens output without making it machine-parseable; JSON output is the documented mechanism for structured inline comments.",
+    "tags": [
+      "output-format-json",
+      "p-flag"
+    ]
+  },
+  {
+    "id": "q2-d3-mar-001",
+    "domain": "claude-code-config",
+    "scenario": "multi-agent-research",
+    "taskStatement": "3.4",
+    "difficulty": "medium",
+    "question": "A research-orchestration team wants a lead agent to investigate which of three vector-database strategies best fits a large literature corpus before committing engineering effort. The investigation spans many files and has several viable approaches. Which mode fits the lead agent's task?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Plan mode, to explore the corpus and the three strategies before committing to one"
+      },
+      {
+        "id": "B",
+        "text": "Direct execution, implementing the first strategy that compiles"
+      },
+      {
+        "id": "C",
+        "text": "Direct execution with detailed upfront instructions for all three strategies at once"
+      },
+      {
+        "id": "D",
+        "text": "Skip planning and let each sub-agent pick its own strategy independently"
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "Plan mode suits a complex, multi-file task with several valid approaches and an architectural decision (which vector-DB strategy), enabling safe exploration before committing. Option A locks in whatever compiles first, risking rework. Option C implements all three simultaneously, wasteful when only one is needed. Option D fragments the decision across sub-agents, producing inconsistent, uncoordinated results.",
+    "tags": [
+      "plan-mode",
+      "direct-execution"
+    ]
+  },
+  {
+    "id": "q2-d3-mar-002",
+    "domain": "claude-code-config",
+    "scenario": "multi-agent-research",
+    "taskStatement": "3.4",
+    "difficulty": "medium",
+    "question": "A lead research agent needs to gather background on a niche regulatory topic by reading many sources, but you don't want the lengthy raw notes to consume the lead agent's limited context window. What is the idiomatic pattern?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Have the lead agent read every source itself and keep all notes inline"
+      },
+      {
+        "id": "B",
+        "text": "Paste all sources into the project CLAUDE.md for persistence"
+      },
+      {
+        "id": "C",
+        "text": "Dispatch an Explore subagent to gather sources and return a summary, isolating the verbose discovery"
+      },
+      {
+        "id": "D",
+        "text": "Lower the temperature so the notes come back shorter"
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "The Explore subagent isolates verbose discovery in its own context and returns a concise summary, preserving the lead agent's context budget for synthesis. Option A consumes the lead agent's window with raw notes. Option C dumps transient research into always-loaded project memory, bloating every future session. Option D misuses temperature, which governs sampling randomness, not note length or context usage.",
+    "tags": [
+      "explore-subagent",
+      "plan-mode"
+    ]
+  },
+  {
+    "id": "q2-d3-mar-003",
+    "domain": "claude-code-config",
+    "scenario": "multi-agent-research",
+    "taskStatement": "3.5",
+    "difficulty": "hard",
+    "question": "You're directing a research agent to design a citation-deduplication algorithm in a domain you don't understand well. You fear it will overlook edge cases like near-duplicate DOIs and arXiv-to-journal version pairs. What is the most effective way to surface these before it writes code?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Let it code first, then audit for missed edge cases"
+      },
+      {
+        "id": "B",
+        "text": "Provide example citation pairs and trust it from there"
+      },
+      {
+        "id": "C",
+        "text": "Use the interview pattern: have the agent ask you questions to surface edge cases and failure modes before implementing"
+      },
+      {
+        "id": "D",
+        "text": "Lower the temperature so it is more careful"
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "The interview pattern has the agent question you up front, surfacing edge cases like near-duplicate DOIs and version pairs before implementation, which is especially valuable when you lack domain expertise to specify them yourself. Option A finds gaps after coding a flawed design. Option B shares some data but doesn't probe unknown edge cases. Option D conflates careful design with sampling temperature.",
+    "tags": [
+      "interview-pattern",
+      "iterative-refinement"
+    ]
+  },
+  {
+    "id": "q2-d3-mar-004",
+    "domain": "claude-code-config",
+    "scenario": "multi-agent-research",
+    "taskStatement": "3.2",
+    "difficulty": "medium",
+    "question": "Your multi-agent research repo defines a /summarize-corpus skill whose runs emit very long intermediate reasoning. You want that reasoning kept out of the orchestrator's main conversation, returning only the final summary. Which SKILL.md setting achieves this?",
+    "options": [
+      {
+        "id": "A",
+        "text": "argument-hint to prompt for the corpus path"
+      },
+      {
+        "id": "B",
+        "text": "allowed-tools to limit the skill to read-only tools"
+      },
+      {
+        "id": "C",
+        "text": "context: fork to run the skill in an isolated sub-agent context"
+      },
+      {
+        "id": "D",
+        "text": "stream: false to hide intermediate output"
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "context: fork runs the skill in an isolated sub-agent context, so its long intermediate reasoning stays out of the orchestrator's main conversation and only the final summary returns. Option A handles parameter prompting. Option B restricts tools, not output flow. Option D is not a real SKILL.md field; isolating verbose output is done by forking context, not a streaming toggle.",
+    "tags": [
+      "context-fork",
+      "skill-md",
+      "skills"
+    ]
+  },
+  {
+    "id": "q2-d3-mar-005",
+    "domain": "claude-code-config",
+    "scenario": "multi-agent-research",
+    "taskStatement": "3.1",
+    "difficulty": "easy",
+    "question": "Each researcher on the team keeps their own preferred citation style and note-taking shortcuts, which should never affect the shared multi-agent pipeline that other teammates run. Where should these personal preferences be configured?",
+    "options": [
+      {
+        "id": "A",
+        "text": "In the project's root CLAUDE.md under a 'preferences' header"
+      },
+      {
+        "id": "B",
+        "text": "In a directory-level CLAUDE.md within the pipeline folder"
+      },
+      {
+        "id": "C",
+        "text": "In each researcher's user-level ~/.claude/CLAUDE.md, which isn't shared via version control"
+      },
+      {
+        "id": "D",
+        "text": "In the .claude/skills/ directory committed to the repo"
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "Personal preferences belong in the user-level ~/.claude/CLAUDE.md, which is private and not version-controlled, so they never affect the shared pipeline or teammates. Option A commits them to shared memory everyone loads. Option B still version-controls them, affecting anyone working in that folder. Option D commits personal preferences as shared skills, again exposing them to the whole team.",
+    "tags": [
+      "user-level",
+      "claude-md-hierarchy",
+      "project-level"
+    ]
+  },
+  {
+    "id": "q2-d3-sde-001",
+    "domain": "claude-code-config",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "3.6",
+    "difficulty": "medium",
+    "question": "A batch job invokes Claude Code to extract entities from documents and write them to a database. You need the output to follow an exact schema (id, type, confidence) so the loader never has to guess. Which flag enforces that schema?",
+    "options": [
+      {
+        "id": "A",
+        "text": "--json-schema to constrain output to the provided schema"
+      },
+      {
+        "id": "B",
+        "text": "--strict-mode to reject anything off-schema"
+      },
+      {
+        "id": "C",
+        "text": "--typed to infer the schema from examples"
+      },
+      {
+        "id": "D",
+        "text": "--validate pointing at a JSON file"
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "--json-schema constrains Claude Code's output to a supplied schema, so every extracted record matches the required fields and the loader can ingest it without guesswork. Option A is a non-existent generic flag. Option C invents schema inference from examples. Option D references a vague validate flag; the documented mechanism for enforcing structure is --json-schema.",
+    "tags": [
+      "json-schema",
+      "output-format-json"
+    ]
+  },
+  {
+    "id": "q2-d3-sde-002",
+    "domain": "claude-code-config",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "3.6",
+    "difficulty": "easy",
+    "question": "Your extraction pipeline calls claude with a long prompt but the process hangs in CI, apparently waiting for input. The output also needs to be parseable JSON. What two adjustments fix both problems?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Add --batch and --pretty"
+      },
+      {
+        "id": "B",
+        "text": "Set CLAUDE_HEADLESS=true and --markdown"
+      },
+      {
+        "id": "C",
+        "text": "Add -p for non-interactive mode and --output-format json for parseable output"
+      },
+      {
+        "id": "D",
+        "text": "Redirect stdin from /dev/null and grep for braces"
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "The -p flag runs Claude Code non-interactively so it won't hang, and --output-format json yields parseable structured output for the pipeline. Option A uses a non-existent --batch flag and a cosmetic --pretty. Option B uses a non-existent env var and a markdown flag that doesn't guarantee JSON. Option D is a fragile Unix hack that scrapes output rather than producing real JSON.",
+    "tags": [
+      "p-flag",
+      "output-format-json",
+      "fake-flags"
+    ]
+  },
+  {
+    "id": "q2-d3-sde-003",
+    "domain": "claude-code-config",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "3.5",
+    "difficulty": "easy",
+    "question": "You're extracting structured records from messy invoices. Your prose spec ('pull out the line items and totals') yields inconsistent shapes across runs. What most reliably communicates the exact target structure?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Provide two or three concrete input-invoice / output-JSON example pairs"
+      },
+      {
+        "id": "B",
+        "text": "Write a longer, more detailed prose specification"
+      },
+      {
+        "id": "C",
+        "text": "Tell Claude to extract data accurately and completely"
+      },
+      {
+        "id": "D",
+        "text": "Raise the temperature for richer extraction"
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "Concrete input/output example pairs are the most effective way to communicate an expected transformation when prose is interpreted inconsistently; two or three invoice-to-JSON examples pin down the exact structure. Option A relies on more prose, the source of the inconsistency. Option C is a vague exhortation. Option D increases variability, worsening shape drift across runs.",
+    "tags": [
+      "input-output-examples",
+      "iterative-refinement"
+    ]
+  },
+  {
+    "id": "q2-d3-sde-004",
+    "domain": "claude-code-config",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "3.3",
+    "difficulty": "hard",
+    "question": "Your repo has extraction parsers scattered across many directories, all matching the glob src/**/parsers/*.ts, and they must share strict conventions (no any types, exhaustive switch on record kind). Subdirectory CLAUDE.md files would mean copying the same rules into dozens of folders. What is the best approach?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Place an identical CLAUDE.md in every parser subdirectory"
+      },
+      {
+        "id": "B",
+        "text": "Put the conventions in the root CLAUDE.md and rely on Claude to apply them only to parsers"
+      },
+      {
+        "id": "C",
+        "text": "Create a .claude/rules/ file with frontmatter paths: ['src/**/parsers/*.ts'] so the conventions activate only when editing matching files"
+      },
+      {
+        "id": "D",
+        "text": "Create a skill developers must invoke before editing each parser"
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "A .claude/rules/ file with a paths glob activates the conventions exactly when a matching parser file is edited, no matter which directory it lives in, avoiding duplicated subdirectory CLAUDE.md files. Option A duplicates rules across dozens of folders, a maintenance burden. Option B relies on inference and applies the rules everywhere. Option D requires manual invocation, defeating automatic path-based activation.",
+    "tags": [
+      "glob-rules",
+      "frontmatter-paths",
+      "conditional-rules"
+    ]
+  },
+  {
+    "id": "q2-d3-sde-005",
+    "domain": "claude-code-config",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "3.3",
+    "difficulty": "medium",
+    "question": "You want a set of extraction-validation conventions to load only when editing Terraform that provisions the extraction infrastructure, to save tokens on unrelated edits. How do you express conditional, path-based activation?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Always load them via the root CLAUDE.md regardless of file"
+      },
+      {
+        "id": "B",
+        "text": "Use a .claude/rules/ file with frontmatter paths: ['terraform/**/*'] so it loads only when editing matching files"
+      },
+      {
+        "id": "C",
+        "text": "Put them in a user-level CLAUDE.md so they're personal"
+      },
+      {
+        "id": "D",
+        "text": "Embed them in a slash command run before each Terraform edit"
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "A .claude/rules/ file with paths: ['terraform/**/*'] in its frontmatter conditionally activates the conventions only when editing matching files, saving tokens elsewhere. Option A always loads them, wasting context on unrelated edits. Option C makes team conventions personal and unshared. Option D requires manual invocation, losing the automatic, path-triggered loading that rules provide.",
+    "tags": [
+      "conditional-rules",
+      "frontmatter-paths",
+      "glob-rules"
+    ]
+  },
+  {
+    "id": "q2-d3-sde-006",
+    "domain": "claude-code-config",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "3.5",
+    "difficulty": "hard",
+    "question": "You want Claude to build an extractor for a complex EDI format you don't fully understand. Rather than describe it imperfectly, you decide to drive development with tests. What is the most effective iterative loop?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Have Claude write the extractor first, then generate passing tests"
+      },
+      {
+        "id": "B",
+        "text": "Lower the temperature and skip tests for determinism"
+      },
+      {
+        "id": "C",
+        "text": "Describe EDI in prose and accept the first working version"
+      },
+      {
+        "id": "D",
+        "text": "Write a test suite of known EDI inputs and expected records first, then iterate by sharing test failures with Claude"
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "Test-driven iteration writes the test suite (known inputs and expected records) first, then feeds failing-test output back to Claude so it converges on a correct extractor even in an unfamiliar format. Option A lets tests rubber-stamp whatever was built. Option C abandons the iterative verification loop. Option D removes the test signal and misuses temperature, which controls sampling, not correctness.",
+    "tags": [
+      "tdd-iteration",
+      "iterative-refinement"
+    ]
+  },
+  {
+    "id": "q2-d3-sde-007",
+    "domain": "claude-code-config",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "3.6",
+    "difficulty": "medium",
+    "question": "Your CI extraction job re-runs on every commit and re-emits the same validation warnings about records it already flagged, spamming the report. You want it to report only newly introduced issues. What change accomplishes this?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Disable warnings after the first run entirely"
+      },
+      {
+        "id": "B",
+        "text": "Lower the model temperature so it emits fewer warnings"
+      },
+      {
+        "id": "C",
+        "text": "Clear and regenerate the full report each run for a clean slate"
+      },
+      {
+        "id": "D",
+        "text": "Include the prior run's findings in context so Claude reports only new or unaddressed issues"
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "Including prior findings in the re-run's context lets Claude compare against what was already reported and surface only new or unaddressed issues, eliminating duplicate warnings. Option A silences legitimate new warnings. Option B reduces volume arbitrarily without targeting duplicates. Option D regenerates everything each run, recreating the same spam rather than diffing against prior findings.",
+    "tags": [
+      "prior-findings",
+      "session-isolation"
+    ]
+  }
+]

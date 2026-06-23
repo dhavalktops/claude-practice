@@ -1,0 +1,682 @@
+[
+  {
+    "id": "q-d2-cs-001",
+    "domain": "claude-code-config",
+    "scenario": "customer-support",
+    "taskStatement": "2.1",
+    "difficulty": "medium",
+    "question": "A support-tooling team uses Claude Code to maintain their ticket-routing service. They agreed on strict conventions: all responses must reference the ticket ID and use the internal error taxonomy. The tech lead added these conventions to her own setup, but new engineers cloning the repo keep producing non-compliant code. Where should the conventions live?",
+    "options": [
+      { "id": "A", "text": "In each engineer's ~/.claude/CLAUDE.md, distributed via an onboarding wiki page they copy from" },
+      { "id": "B", "text": "In the repo's project-level .claude/CLAUDE.md so the conventions are version-controlled and load for everyone who clones" },
+      { "id": "C", "text": "In a shared ~/.claude.json file synced through the team's dotfiles repository" },
+      { "id": "D", "text": "In a pinned Slack message that engineers paste into each session's first prompt" }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Team conventions belong in the project-level .claude/CLAUDE.md, which is committed to the repo and automatically loaded for every engineer who clones it. Option A is the classic trap: user-level files are personal and never shared, so manual copying drifts immediately. Option C confuses MCP configuration (~/.claude.json) with memory files, and it is personal anyway. Option D relies on human discipline every session, which is exactly the failure mode the hierarchy exists to eliminate.",
+    "tags": ["claude-md-hierarchy", "project-level", "user-level"]
+  },
+  {
+    "id": "q-d2-cs-002",
+    "domain": "claude-code-config",
+    "scenario": "customer-support",
+    "taskStatement": "2.5",
+    "difficulty": "medium",
+    "question": "Your support automation repo lets Claude Code call a refund-issuing MCP tool during development testing. Compliance demands that no refund above $500 can ever be issued by the agent, with zero tolerance for failures. The current mitigation is a bolded 'NEVER exceed $500' line in CLAUDE.md, yet an audit found two violations. What is the correct configuration change?",
+    "options": [
+      { "id": "A", "text": "Rewrite the CLAUDE.md instruction in stronger language and repeat it at the top and bottom of the file" },
+      { "id": "B", "text": "Lower the model temperature in settings so the agent follows instructions more deterministically" },
+      { "id": "C", "text": "Add a second reviewer agent that reads the transcript and flags refunds over $500 after they occur" },
+      { "id": "D", "text": "Configure a PreToolUse hook in settings that inspects refund tool calls and blocks any amount over $500 before execution" }
+    ],
+    "correctAnswer": "D",
+    "explanation": "Money and policy constraints require deterministic enforcement: a PreToolUse hook intercepts every tool call and blocks violations 100% of the time, removing model discretion. Option A keeps relying on prompting, which still carries a residual failure rate regardless of emphasis. Option B is unrelated; temperature affects sampling, not instruction compliance guarantees. Option C detects violations only after the refund has already executed, adding a layer instead of fixing the root.",
+    "tags": ["hooks", "root-not-coat", "claude-md-hierarchy"]
+  },
+  {
+    "id": "q-d2-cs-003",
+    "domain": "claude-code-config",
+    "scenario": "customer-support",
+    "taskStatement": "2.4",
+    "difficulty": "easy",
+    "question": "A support engineering team built an MCP server that exposes their Zendesk ticket archive to Claude Code. Every developer on the team needs this server available the moment they clone the repository, with no per-machine setup steps. Where should the server be configured?",
+    "options": [
+      { "id": "A", "text": "In a .mcp.json file at the repo root, committed to version control" },
+      { "id": "B", "text": "In each developer's ~/.claude.json, with setup instructions in the README" },
+      { "id": "C", "text": "In the project CLAUDE.md, since memory files are loaded automatically on clone" },
+      { "id": "D", "text": "In a CI environment variable that injects the server definition at session start" }
+    ],
+    "correctAnswer": "A",
+    "explanation": "Project-scoped MCP servers belong in .mcp.json, which is version-controlled and shared by everyone working in the repo, so the server is available immediately after clone. Option B is the personal/experimental location; relying on each developer to configure it manually reintroduces the setup steps the team wants to avoid. Option C is wrong because CLAUDE.md holds instructions and conventions, not MCP server definitions. Option D invents a mechanism that does not exist for MCP registration.",
+    "tags": ["mcp-config", "mcp-json", "project-level"]
+  },
+  {
+    "id": "q-d2-cs-004",
+    "domain": "claude-code-config",
+    "scenario": "customer-support",
+    "taskStatement": "2.2",
+    "difficulty": "medium",
+    "question": "Your team's Claude Code skill triages incoming support tickets by running a verbose classifier that prints hundreds of lines of category scores and reasoning. After running it, the main session becomes sluggish and later edits lose track of earlier instructions because the context is flooded. How should the skill be configured?",
+    "options": [
+      { "id": "A", "text": "Pipe the skill's output to a log file and instruct Claude in CLAUDE.md to never read that file" },
+      { "id": "B", "text": "Split the skill into ten smaller skills so each one emits less output per invocation" },
+      { "id": "C", "text": "Set context: fork on the skill so it runs in an isolated subagent and only the final result returns to the main context" },
+      { "id": "D", "text": "Increase the context window setting so the verbose output no longer crowds out instructions" }
+    ],
+    "correctAnswer": "C",
+    "explanation": "A skill declared with context: fork executes in an isolated subagent, so its verbose intermediate output never pollutes the main conversation—only the distilled result comes back. Option A still requires the work to happen somewhere and relies on the model voluntarily ignoring data. Option B multiplies invocations without changing the total noise entering the main context. Option D is not a real lever for this problem and would only delay the degradation, not prevent instruction loss.",
+    "tags": ["skills", "context-fork"]
+  },
+  {
+    "id": "q-d2-cg-001",
+    "domain": "claude-code-config",
+    "scenario": "code-generation",
+    "taskStatement": "2.1",
+    "difficulty": "easy",
+    "question": "A new developer joins a team that uses Claude Code to generate service modules. Existing developers get output that follows the team's naming and error-handling conventions, but the new hire's generated code ignores them entirely, even though he cloned the same repository. What is the most likely root cause?",
+    "options": [
+      { "id": "A", "text": "His Claude Code version is outdated and cannot parse the project CLAUDE.md format" },
+      { "id": "B", "text": "He has not enabled the team's MCP servers in his personal ~/.claude.json" },
+      { "id": "C", "text": "The conventions were written in a senior developer's user-level ~/.claude/CLAUDE.md instead of the project-level file" },
+      { "id": "D", "text": "Directory-level CLAUDE.md files only load for the user who originally created them" }
+    ],
+    "correctAnswer": "C",
+    "explanation": "This is the canonical hierarchy trap: user-level ~/.claude/CLAUDE.md is personal and never travels with the repo, so conventions stored there silently work for one person and vanish for everyone else. Moving them to the version-controlled project .claude/CLAUDE.md fixes it for all clones. Option A invents a versioning incompatibility not in evidence. Option B concerns tool availability, not coding conventions. Option D is false—directory-level files are committed and scoped by location, not by author.",
+    "tags": ["claude-md-hierarchy", "user-level", "project-level"]
+  },
+  {
+    "id": "q-d2-cg-002",
+    "domain": "claude-code-config",
+    "scenario": "code-generation",
+    "taskStatement": "2.2",
+    "difficulty": "medium",
+    "question": "Your frontend repo has detailed rules for writing React Testing Library tests—about 1,500 tokens of guidance. These rules currently sit in the project CLAUDE.md, so they load in every session even when developers are editing backend Go files, wasting context. How do you keep the guidance available only when it matters?",
+    "options": [
+      { "id": "A", "text": "Move the rules into the user-level CLAUDE.md of the QA engineers who write most of the tests" },
+      { "id": "B", "text": "Move the rules to .claude/rules/testing.md with YAML frontmatter paths: [\"**/*.test.tsx\"] so they load only for matching files" },
+      { "id": "C", "text": "Keep them in CLAUDE.md but wrap them in a comment telling Claude to skip the section unless tests are open" },
+      { "id": "D", "text": "Create a skill that prints the testing rules and instruct developers to invoke it before writing tests" }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Conditional rules in .claude/rules/*.md with a paths glob in YAML frontmatter load only when matching files are in play, keeping the always-on context lean while guaranteeing the guidance appears for test work. Option A loses the rules for everyone else and abuses the personal level for team content. Option C still spends the tokens every session—an instruction to ignore text does not remove it from context. Option D depends on humans remembering an invocation, reintroducing the drift the rules system prevents.",
+    "tags": ["conditional-rules", "frontmatter-paths", "claude-md-hierarchy"]
+  },
+  {
+    "id": "q-d2-cg-003",
+    "domain": "claude-code-config",
+    "scenario": "code-generation",
+    "taskStatement": "2.3",
+    "difficulty": "easy",
+    "question": "You are writing a shell script that asks Claude Code to generate a changelog entry from the latest git diff and print it to stdout, so another script can consume it. The script must run unattended on a build server with no TTY. Which invocation is correct?",
+    "options": [
+      { "id": "A", "text": "claude -p \"Generate a changelog entry for the latest diff\"" },
+      { "id": "B", "text": "CLAUDE_HEADLESS=true claude \"Generate a changelog entry for the latest diff\"" },
+      { "id": "C", "text": "claude --batch \"Generate a changelog entry for the latest diff\"" },
+      { "id": "D", "text": "claude \"Generate a changelog entry for the latest diff\" < /dev/null" }
+    ],
+    "correctAnswer": "A",
+    "explanation": "The -p (print) flag is the only supported non-interactive mode: Claude processes the prompt, writes the result to stdout, and exits—exactly what a pipeline consumer needs. Option B's CLAUDE_HEADLESS environment variable does not exist and the session would still try to run interactively. Option C's --batch flag is equally fictional. Option D redirects stdin but does not change the interactive nature of the CLI; it is a fragile hack that hangs or exits without producing usable scripted output.",
+    "tags": ["headless", "p-flag", "fake-flags"]
+  },
+  {
+    "id": "q-d2-cg-004",
+    "domain": "claude-code-config",
+    "scenario": "code-generation",
+    "taskStatement": "2.4",
+    "difficulty": "medium",
+    "question": "Your team's code-generation workflow uses an MCP server that needs a GitHub personal access token. A junior engineer opened a PR adding the token directly into the committed .mcp.json so 'everyone has it working out of the box.' What should you require instead?",
+    "options": [
+      { "id": "A", "text": "Approve it but rotate the token monthly so any leak has a limited window" },
+      { "id": "B", "text": "Move the whole server definition into each engineer's ~/.claude.json so the token never enters the repo" },
+      { "id": "C", "text": "Base64-encode the token in .mcp.json so it is not readable in plain text" },
+      { "id": "D", "text": "Reference the secret as ${GITHUB_TOKEN} in the committed .mcp.json and have each engineer set the variable in their environment" }
+    ],
+    "correctAnswer": "D",
+    "explanation": "Environment-variable substitution lets the team share the server definition in version control while every secret value stays out of the repo—each machine supplies its own GITHUB_TOKEN. Option A normalizes a committed credential; rotation reduces but never removes the exposure, and the value lives in git history forever. Option B sacrifices the team-shared configuration just to dodge the secret, losing the out-of-the-box experience. Option C is obfuscation, not security; base64 is trivially reversible.",
+    "tags": ["secrets", "env-var-substitution", "mcp-json"]
+  },
+  {
+    "id": "q-d2-cg-005",
+    "domain": "claude-code-config",
+    "scenario": "code-generation",
+    "taskStatement": "2.4",
+    "difficulty": "medium",
+    "question": "While prototyping, you build a rough MCP server that scaffolds code from your personal snippet library. It crashes often and is useless to teammates. You want it available in your Claude Code sessions across all your projects without exposing colleagues to it. Where do you configure it?",
+    "options": [
+      { "id": "A", "text": "In the repo's .mcp.json with a comment warning teammates that the server is experimental" },
+      { "id": "B", "text": "In your personal ~/.claude.json, the location for user-scoped and experimental servers" },
+      { "id": "C", "text": "In a .claude/rules/mcp.md file with a paths glob restricted to your own directories" },
+      { "id": "D", "text": "In the project CLAUDE.md under a 'personal tools' heading so it loads only for you" }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Personal and experimental MCP servers belong in ~/.claude.json, which applies to your sessions without touching anything version-controlled, so unstable tooling never reaches teammates. Option A pollutes the team-shared, committed configuration with a crashing server—comments do not stop it from loading for everyone. Option C misuses the conditional-rules system, which scopes instructions to files, not MCP server registration. Option D is wrong because project CLAUDE.md is shared with the whole team and does not define MCP servers anyway.",
+    "tags": ["mcp-config", "user-level", "mcp-json"]
+  },
+  {
+    "id": "q-d2-cg-006",
+    "domain": "claude-code-config",
+    "scenario": "code-generation",
+    "taskStatement": "2.1",
+    "difficulty": "medium",
+    "question": "A monorepo contains a payments/ service with strict decimal-arithmetic and audit-logging conventions that do not apply anywhere else in the repo. Putting them in the root project CLAUDE.md confuses Claude when it generates code in other services. How should the conventions be organized?",
+    "options": [
+      { "id": "A", "text": "Keep them in the root CLAUDE.md prefixed with 'ONLY for payments/' so Claude knows when to apply them" },
+      { "id": "B", "text": "Put them in each payments developer's user-level CLAUDE.md since they are the only ones who need them" },
+      { "id": "C", "text": "Create a payments-specific MCP server whose description explains the conventions" },
+      { "id": "D", "text": "Place a directory-level CLAUDE.md inside payments/ so the rules load scoped to work in that folder" }
+    ],
+    "correctAnswer": "D",
+    "explanation": "The third hierarchy level exists precisely for this: a directory-level CLAUDE.md inside payments/ is version-controlled and applies its conventions scoped to that folder, keeping the root file clean and other services unconfused. Option A still loads the payments rules into every session and depends on the model correctly self-filtering. Option B makes shared service conventions personal and unversioned—new payments developers would miss them. Option C abuses tool descriptions to smuggle in coding conventions, which is not what MCP servers are for.",
+    "tags": ["claude-md-hierarchy", "project-level", "conditional-rules"]
+  },
+  {
+    "id": "q-d2-cg-007",
+    "domain": "claude-code-config",
+    "scenario": "code-generation",
+    "taskStatement": "2.5",
+    "difficulty": "hard",
+    "question": "To stop permission prompts from interrupting code-generation sessions, a teammate proposes committing a project settings allowlist that permits all Bash commands. The repo regularly handles production database credentials in .env files. What is the architecturally sound response?",
+    "options": [
+      { "id": "A", "text": "Reject it; allowlist only the specific read-only and build commands the workflow needs, keeping destructive commands behind prompts" },
+      { "id": "B", "text": "Accept it, but add a CLAUDE.md instruction telling Claude never to run dangerous commands" },
+      { "id": "C", "text": "Accept it for the project file but tell developers to override it with stricter personal settings" },
+      { "id": "D", "text": "Reject it and disable the Bash tool entirely, requiring developers to run all commands manually" }
+    ],
+    "correctAnswer": "A",
+    "explanation": "Allowlist hygiene means granting the narrowest set of commands the workflow actually requires; specific read-only and build commands remove friction while destructive operations still require confirmation. Option B trades a deterministic control for a prompt instruction—the exact prompt-versus-enforcement trap, since instructions have a nonzero failure rate. Option C ships an unsafe default and hopes each developer remembers to tighten it. Option D overcorrects, destroying the productivity the tool exists to provide when a scoped allowlist solves the problem.",
+    "tags": ["hooks", "root-not-coat", "project-level"]
+  },
+  {
+    "id": "q-d2-cg-008",
+    "domain": "claude-code-config",
+    "scenario": "code-generation",
+    "taskStatement": "2.2",
+    "difficulty": "hard",
+    "question": "Your project CLAUDE.md has grown to 6,000 tokens: general architecture notes plus large blocks of guidance for SQL migrations, GraphQL resolvers, and Terraform files. Sessions start slowly and Claude increasingly misses the architecture notes buried in the middle. Which restructuring best fixes both symptoms?",
+    "options": [
+      { "id": "A", "text": "Split CLAUDE.md into three project-level CLAUDE.md files and instruct developers to symlink the one they need" },
+      { "id": "B", "text": "Compress the entire file with terser wording until it fits comfortably, keeping everything always-loaded" },
+      { "id": "C", "text": "Keep a lean CLAUDE.md with the architecture notes and move each file-type block into .claude/rules/*.md with paths frontmatter globs" },
+      { "id": "D", "text": "Move the file-type guidance into the user-level CLAUDE.md of the specialists who work on each area" }
+    ],
+    "correctAnswer": "C",
+    "explanation": "Conditional rules are the designed solution: the always-loaded CLAUDE.md stays small and prominent, while migration, resolver, and Terraform guidance loads only when matching files are touched—cutting baseline context and curing the lost-in-the-middle effect on the architecture notes. Option A is unsupported and pushes a manual, error-prone step onto developers. Option B reduces tokens somewhat but still loads irrelevant guidance in every session. Option D strips team guidance out of version control entirely, breaking it for new and cross-functional contributors.",
+    "tags": ["conditional-rules", "frontmatter-paths", "claude-md-hierarchy"]
+  },
+  {
+    "id": "q-d2-cg-009",
+    "domain": "claude-code-config",
+    "scenario": "code-generation",
+    "taskStatement": "2.5",
+    "difficulty": "hard",
+    "question": "Generated code keeps landing in commits without passing the formatter, despite a CLAUDE.md line saying 'always run prettier before finishing.' A teammate suggests adding the same instruction to every skill and to a wrapper prompt. What configuration approach actually guarantees formatted output?",
+    "options": [
+      { "id": "A", "text": "Repeat the prettier instruction in CLAUDE.md, all skills, and the session-start prompt for maximum reinforcement" },
+      { "id": "B", "text": "Configure a PostToolUse hook in settings that runs prettier automatically on files after edit operations" },
+      { "id": "C", "text": "Add a second Claude session whose job is to review diffs and remind the first session to format" },
+      { "id": "D", "text": "Lower the temperature so the model follows the formatting instruction more consistently" }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Formatting after edits is a deterministic, mechanical requirement, so the right home is a hook: a PostToolUse hook fires on every edit with no reliance on model memory or discretion. Option A piles on prompt layers—the coat-over-root anti-pattern—and still fails some percentage of the time. Option C adds an entire agent as infrastructure to compensate for a missing one-line hook, the classic add-a-layer trap. Option D misunderstands the failure mode; temperature does not convert probabilistic instruction-following into a guarantee.",
+    "tags": ["hooks", "root-not-coat"]
+  },
+  {
+    "id": "q-d2-mar-001",
+    "domain": "claude-code-config",
+    "scenario": "multi-agent-research",
+    "taskStatement": "2.2",
+    "difficulty": "medium",
+    "question": "A research orchestration repo defines a Claude Code skill that crawls and summarizes dozens of papers, emitting thousands of lines of intermediate notes per run. The coordinator session that invokes it only needs the final synthesis, but after two invocations the coordinator's context is so full it forgets its research plan. What is the right fix?",
+    "options": [
+      { "id": "A", "text": "Declare context: fork on the skill so the crawling runs in an isolated subagent and only the synthesis returns" },
+      { "id": "B", "text": "Have the coordinator restate its research plan after every skill invocation to refresh its memory" },
+      { "id": "C", "text": "Reduce the number of papers per invocation so the intermediate notes are shorter" },
+      { "id": "D", "text": "Write the plan into CLAUDE.md before each run so it reloads automatically" }
+    ],
+    "correctAnswer": "A",
+    "explanation": "context: fork isolates the skill's verbose work in a subagent, so thousands of lines of intermediate notes never enter the coordinator's context—only the final synthesis does, preserving the research plan. Option B treats the symptom; restating the plan burns more tokens in an already-flooded context. Option C just slows the rate of pollution while multiplying invocations. Option D misuses CLAUDE.md as runtime scratch state—memory files are for stable instructions, and editing them per-run does not remove the noise already in context.",
+    "tags": ["skills", "context-fork"]
+  },
+  {
+    "id": "q-d2-mar-002",
+    "domain": "claude-code-config",
+    "scenario": "multi-agent-research",
+    "taskStatement": "2.4",
+    "difficulty": "medium",
+    "question": "Your research platform team maintains MCP servers for arXiv search, an internal citations database, and a vector store. All five engineers and the CI pipeline need identical access to these servers when working in the orchestrator repo. How should the servers be configured?",
+    "options": [
+      { "id": "A", "text": "Each engineer adds the three servers to ~/.claude.json following a setup doc, and CI uses a copied template" },
+      { "id": "B", "text": "Define the servers in the project CLAUDE.md so they are version-controlled with the conventions" },
+      { "id": "C", "text": "Define the servers in a committed .mcp.json at the repo root, with secrets referenced via environment-variable substitution" },
+      { "id": "D", "text": "Run a bootstrap skill at session start that registers the servers programmatically" }
+    ],
+    "correctAnswer": "C",
+    "explanation": "A committed .mcp.json gives every engineer and the CI pipeline the same server definitions automatically, and ${VAR} substitution keeps credentials out of the repo—exactly the team-shared pattern. Option A is the drift machine: five manual setups plus a copied template will diverge, and the setup doc goes stale. Option B confuses configuration surfaces; CLAUDE.md carries instructions, not MCP server definitions. Option D invents registration machinery to replicate what a single committed config file already provides.",
+    "tags": ["mcp-config", "mcp-json", "secrets", "env-var-substitution"]
+  },
+  {
+    "id": "q-d2-mar-003",
+    "domain": "claude-code-config",
+    "scenario": "multi-agent-research",
+    "taskStatement": "2.3",
+    "difficulty": "medium",
+    "question": "A nightly cron job should launch Claude Code to compile a literature-watch digest and write it to stdout for a downstream mailer. The first attempt used 'claude --batch', which errored; the second exported CLAUDE_HEADLESS=true and the job hung until the cron timeout. What is wrong?",
+    "options": [
+      { "id": "A", "text": "Cron jobs cannot run Claude Code; the digest must be generated by a long-lived interactive session instead" },
+      { "id": "B", "text": "The job needs both the environment variable and the flag together; either alone is insufficient" },
+      { "id": "C", "text": "The hang means the MCP servers were missing; defining them in .mcp.json will let the interactive session proceed" },
+      { "id": "D", "text": "Both attempts used nonexistent mechanisms; the only supported non-interactive mode is the -p flag, which prints the result and exits" }
+    ],
+    "correctAnswer": "D",
+    "explanation": "Neither --batch nor CLAUDE_HEADLESS exists; without -p the CLI starts an interactive session, which is why the cron job hung waiting for input that never came. Invoking claude -p with the digest prompt processes it, writes to stdout, and exits—exactly what cron and the mailer need. Option A is false; headless cron usage is a primary -p use case. Option B combines two fictions, which does not make one fact. Option C misdiagnoses the hang: tool availability has nothing to do with interactive-versus-print mode.",
+    "tags": ["headless", "p-flag", "fake-flags"]
+  },
+  {
+    "id": "q-d2-mar-004",
+    "domain": "claude-code-config",
+    "scenario": "multi-agent-research",
+    "taskStatement": "2.1",
+    "difficulty": "easy",
+    "question": "A researcher likes Claude Code to address her by name, answer in terse bullet points, and prefer British spelling—across every repository she works in, including personal experiments. Her teammates should not inherit any of this. Where does this configuration belong?",
+    "options": [
+      { "id": "A", "text": "In the project-level .claude/CLAUDE.md of each repository she contributes to" },
+      { "id": "B", "text": "In her user-level ~/.claude/CLAUDE.md, which applies to all her sessions and is never shared" },
+      { "id": "C", "text": "In .claude/rules/style.md with a paths glob of [\"**/*\"] in each repo" },
+      { "id": "D", "text": "In her ~/.claude.json, the personal counterpart to the project configuration" }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Personal preferences that should follow one person across every project are exactly what the user-level ~/.claude/CLAUDE.md is for: it loads in all her sessions and never ships to teammates. Option A would commit her personal style to shared repos, imposing it on the whole team—the inverse of the classic hierarchy trap. Option C reimplements always-on personal preferences as committed team rules, which both shares them and clutters every repo. Option D is the personal MCP configuration file, not a memory file for behavioral preferences.",
+    "tags": ["claude-md-hierarchy", "user-level", "project-level"]
+  },
+  {
+    "id": "q-d2-dp-001",
+    "domain": "claude-code-config",
+    "scenario": "developer-productivity",
+    "taskStatement": "2.1",
+    "difficulty": "easy",
+    "question": "A developer maintains personal productivity shortcuts—'when I say ship it, run the full test suite then summarize the diff'—that he wants active in every repo on his machine. He also wants the team's API style guide active only inside the api-platform repo. Which placement is correct?",
+    "options": [
+      { "id": "A", "text": "Both in the project CLAUDE.md of api-platform, since that is where he spends most time" },
+      { "id": "B", "text": "Shortcuts in api-platform's .claude/CLAUDE.md; style guide in his ~/.claude/CLAUDE.md" },
+      { "id": "C", "text": "Both in his ~/.claude/CLAUDE.md, with a note that the style guide applies only to api-platform" },
+      { "id": "D", "text": "Shortcuts in his user-level ~/.claude/CLAUDE.md; style guide in api-platform's project-level .claude/CLAUDE.md" }
+    ],
+    "correctAnswer": "D",
+    "explanation": "The hierarchy maps cleanly: personal cross-repo behavior goes in the user-level file, and team conventions tied to one repository go in that repo's version-controlled project file so colleagues get them too. Option A leaks his personal shortcuts to every teammate and loses them in other repos. Option B inverts the placements exactly. Option C keeps the team style guide invisible to the rest of the team and relies on a prose caveat instead of the hierarchy's built-in scoping.",
+    "tags": ["claude-md-hierarchy", "user-level", "project-level"]
+  },
+  {
+    "id": "q-d2-dp-002",
+    "domain": "claude-code-config",
+    "scenario": "developer-productivity",
+    "taskStatement": "2.2",
+    "difficulty": "medium",
+    "question": "Database migrations in your repo must never be edited after merge, must be sequentially numbered, and need a down-migration. Developers only touch db/migrations/ a few times a month, so the team resists adding 800 tokens of migration rules to the always-loaded CLAUDE.md. What do you set up?",
+    "options": [
+      { "id": "A", "text": "A .claude/rules/migrations.md file with frontmatter paths: [\"db/migrations/**\"] so the rules load only when migration files are involved" },
+      { "id": "B", "text": "A skill named 'migration-rules' that developers must invoke before creating a migration" },
+      { "id": "C", "text": "A user-level CLAUDE.md entry for the two engineers who usually write migrations" },
+      { "id": "D", "text": "A PreToolUse hook that injects the migration rules into the prompt whenever any file is edited" }
+    ],
+    "correctAnswer": "A",
+    "explanation": "Conditional rules with a paths glob are purpose-built for occasionally-relevant guidance: the migration rules load automatically when files under db/migrations/ are in scope and stay out of context otherwise. Option B depends on developers remembering to invoke the skill—any migration written without it goes unguided. Option C hides team rules in two personal files, so anyone else writing a migration gets nothing. Option D fires on every edit regardless of file, recreating the always-loaded cost the team is trying to avoid, and misuses hooks as a context-injection channel.",
+    "tags": ["conditional-rules", "frontmatter-paths"]
+  },
+  {
+    "id": "q-d2-dp-003",
+    "domain": "claude-code-config",
+    "scenario": "developer-productivity",
+    "taskStatement": "2.3",
+    "difficulty": "easy",
+    "question": "A developer wrote a git alias that calls Claude Code to draft a commit message: it exports CLAUDE_HEADLESS=true and then runs claude with the prompt. The alias freezes the terminal every time until Ctrl+C. Why, and what fixes it?",
+    "options": [
+      { "id": "A", "text": "The alias needs to redirect stdin from /dev/null so the interactive prompt is suppressed" },
+      { "id": "B", "text": "Git aliases cannot spawn subprocesses; the logic must move to a git hook script" },
+      { "id": "C", "text": "CLAUDE_HEADLESS is not a real variable, so Claude starts interactively; the alias should invoke claude -p with the prompt instead" },
+      { "id": "D", "text": "The variable must be set in settings.json rather than exported in the shell for it to take effect" }
+    ],
+    "correctAnswer": "C",
+    "explanation": "CLAUDE_HEADLESS=true is a fictional control—the CLI ignores it and launches an interactive session, which is why the terminal freezes waiting for input. The supported non-interactive mode is the -p flag: claude -p processes the prompt, prints to stdout, and exits, which is exactly what a git alias needs. Option A is the stdin-redirect hack, which does not produce a proper print-and-exit run. Option B is false; aliases run shell commands fine. Option D doubles down on a setting that does not exist anywhere.",
+    "tags": ["fake-flags", "p-flag", "headless"]
+  },
+  {
+    "id": "q-d2-dp-004",
+    "domain": "claude-code-config",
+    "scenario": "developer-productivity",
+    "taskStatement": "2.4",
+    "difficulty": "medium",
+    "question": "A teammate reports that the linear-tickets MCP server 'works on your machine but not mine' in the same repo. You confirm the server runs fine locally for you. Before debugging his environment, which configuration check should come first?",
+    "options": [
+      { "id": "A", "text": "Whether his user-level CLAUDE.md contains the server registration block" },
+      { "id": "B", "text": "Whether the server is defined in the committed .mcp.json or only in your personal ~/.claude.json" },
+      { "id": "C", "text": "Whether his operating system supports the MCP transport the server uses" },
+      { "id": "D", "text": "Whether the repo's .claude/rules directory includes a rule enabling MCP for his file types" }
+    ],
+    "correctAnswer": "B",
+    "explanation": "The most common cause of works-on-my-machine MCP issues is scope: a server configured in your personal ~/.claude.json exists only for you, while one in the committed .mcp.json is shared with everyone in the repo. Checking which file holds the definition takes seconds and usually ends the investigation. Option A is wrong because CLAUDE.md files do not register MCP servers. Option C is a deep environmental rabbit hole to check before the obvious config-scope question. Option D invents a rules-based MCP gate that does not exist.",
+    "tags": ["mcp-config", "mcp-json", "user-level", "project-level"]
+  },
+  {
+    "id": "q-d2-dp-005",
+    "domain": "claude-code-config",
+    "scenario": "developer-productivity",
+    "taskStatement": "2.4",
+    "difficulty": "medium",
+    "question": "Your team's .mcp.json defines a Jira MCP server requiring an API token. The file is committed to the repository. Which configuration keeps the team-shared definition intact while keeping credentials safe?",
+    "options": [
+      { "id": "A", "text": "Commit each developer's token in .mcp.json under a key named after their username" },
+      { "id": "B", "text": "Store the token in the project CLAUDE.md, since memory files are not parsed as configuration" },
+      { "id": "C", "text": "Add .mcp.json to .gitignore so the token-bearing file never reaches the remote" },
+      { "id": "D", "text": "Write the server config with \"${JIRA_API_TOKEN}\" and let each developer export the variable locally" }
+    ],
+    "correctAnswer": "D",
+    "explanation": "Environment-variable substitution is the designed pattern: the committed .mcp.json carries the shared server definition with a ${JIRA_API_TOKEN} placeholder, and the real value lives only in each developer's environment. Option A commits multiple live credentials—the worst outcome. Option B still places a secret in a committed file; whether it is 'parsed as configuration' is irrelevant to exposure. Option C protects the secret only by destroying the team-shared configuration, forcing every developer back to manual setup.",
+    "tags": ["secrets", "env-var-substitution", "mcp-json"]
+  },
+  {
+    "id": "q-d2-dp-006",
+    "domain": "claude-code-config",
+    "scenario": "developer-productivity",
+    "taskStatement": "2.5",
+    "difficulty": "medium",
+    "question": "Your team wants two automated behaviors in every Claude Code session in the repo: regenerate the TypeScript barrel file whenever an index-affecting file is edited, and refuse any Bash command containing 'rm -rf'. A teammate suggests adding both as bolded rules in CLAUDE.md. What do you recommend?",
+    "options": [
+      { "id": "A", "text": "Configure both as hooks in the project settings: a PostToolUse hook for the regeneration and a PreToolUse hook to block the dangerous command" },
+      { "id": "B", "text": "Put the regeneration rule in CLAUDE.md and the rm -rf ban in a conditional rules file scoped to shell scripts" },
+      { "id": "C", "text": "Add both to CLAUDE.md but also to every developer's user-level file for redundancy" },
+      { "id": "D", "text": "Write a skill that performs both checks and ask developers to run it at the end of each session" }
+    ],
+    "correctAnswer": "A",
+    "explanation": "Both requirements are automated, every-time behaviors, which is the definition of hook territory: a PostToolUse hook deterministically regenerates the barrel after relevant edits, and a PreToolUse hook blocks rm -rf with zero reliance on model judgment. Option B leaves both to probabilistic instruction-following, and the safety rule especially cannot tolerate a failure rate. Option C duplicates prompts without changing their fundamental unreliability. Option D runs once at session end—too late to block a destructive command and dependent on humans remembering it.",
+    "tags": ["hooks", "root-not-coat"]
+  },
+  {
+    "id": "q-d2-dp-007",
+    "domain": "claude-code-config",
+    "scenario": "developer-productivity",
+    "taskStatement": "2.1",
+    "difficulty": "hard",
+    "question": "A monorepo hosts three packages with conflicting conventions: web/ uses Tailwind and arrow-function components, mobile/ uses StyleSheet objects, and shared/ forbids any UI imports. Everything currently sits in one root CLAUDE.md, and Claude regularly applies web conventions to mobile code. Which structure resolves the cross-contamination?",
+    "options": [
+      { "id": "A", "text": "Reorder the root CLAUDE.md so each package's section starts with its name in capital letters" },
+      { "id": "B", "text": "Ask developers to state which package they are working in at the start of every session" },
+      { "id": "C", "text": "Keep cross-cutting conventions in the root CLAUDE.md and move each package's rules into a directory-level CLAUDE.md inside web/, mobile/, and shared/" },
+      { "id": "D", "text": "Move all three packages' conventions into each developer's user-level file, grouped by package" }
+    ],
+    "correctAnswer": "C",
+    "explanation": "Directory-level CLAUDE.md files are scoped to their folder, so mobile work loads mobile conventions and never sees Tailwind guidance—structural separation instead of hoping the model self-filters. The root file keeps only genuinely shared rules, and everything stays version-controlled. Option A is cosmetic; all three rule sets still load together and the contamination persists. Option B adds a manual ritual that fails the first time someone forgets. Option D removes team conventions from the repo entirely, breaking them for every other contributor.",
+    "tags": ["claude-md-hierarchy", "project-level", "conditional-rules"]
+  },
+  {
+    "id": "q-d2-dp-008",
+    "domain": "claude-code-config",
+    "scenario": "developer-productivity",
+    "taskStatement": "2.5",
+    "difficulty": "hard",
+    "question": "An engineer experimenting with a personal deployment script wants Claude Code to run 'flyctl deploy' without prompting, but only on her machine—the team has decided deploys must stay manual for everyone else. The repo already commits a shared .claude/settings.json. Where should her permission go?",
+    "options": [
+      { "id": "A", "text": "Into the committed .claude/settings.json, since permissions are project-scoped by design" },
+      { "id": "B", "text": "Into .claude/settings.local.json, which layers personal permissions over the shared settings without being committed" },
+      { "id": "C", "text": "Into the project CLAUDE.md as an instruction that Claude may deploy without asking when she is the author" },
+      { "id": "D", "text": "Nowhere; she should disable permission prompts globally on her machine while testing" }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Local settings exist for exactly this split: settings.local.json holds personal, uncommitted permission grants that layer over the team's shared .claude/settings.json, so her machine allows the deploy command while the committed policy stays manual-only. Option A would push her personal allowance to the whole team, violating the agreed policy. Option C cannot grant permissions—CLAUDE.md is instructions, not the permission system—and author-conditional logic is unenforceable there. Option D abandons all permission hygiene to solve a one-command need.",
+    "tags": ["hooks", "user-level", "project-level"]
+  },
+  {
+    "id": "q-d2-dp-009",
+    "domain": "claude-code-config",
+    "scenario": "developer-productivity",
+    "taskStatement": "2.1",
+    "difficulty": "hard",
+    "question": "Developers complain that Claude Code keeps suggesting deprecated internal APIs. The platform team's response so far: a wrapper CLI that prepends a 'do not use deprecated APIs' paragraph to every prompt, plus a Slack bot reminding people to mention it. Suggestions still slip through, and the wrapper breaks with each CLI update. As architect, what do you change?",
+    "options": [
+      { "id": "A", "text": "Harden the wrapper so it survives CLI updates and injects the paragraph more reliably" },
+      { "id": "B", "text": "Add a third reminder channel: a pre-commit message that repeats the deprecation warning" },
+      { "id": "C", "text": "Fine-tune expectations: deprecated suggestions are inherent model behavior that tooling cannot influence" },
+      { "id": "D", "text": "Delete the wrapper and document the deprecated APIs and their replacements in the project .claude/CLAUDE.md so the guidance loads natively in every session" }
+    ],
+    "correctAnswer": "D",
+    "explanation": "The wrapper is a layer painted over a missing foundation: Claude Code already has a native, version-controlled channel for project knowledge—the project CLAUDE.md—which loads in every session for every developer without fragile injection machinery. Documenting the deprecations and replacements there fixes the root cause. Options A and B invest further in the layering anti-pattern, adding maintenance burden without a reliability guarantee. Option C is defeatist and wrong; the model follows project memory it is actually given.",
+    "tags": ["root-not-coat", "claude-md-hierarchy", "project-level"]
+  },
+  {
+    "id": "q-d2-ci-001",
+    "domain": "claude-code-config",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "2.3",
+    "difficulty": "easy",
+    "question": "You are adding a step to a GitHub Actions workflow where Claude Code reviews the PR diff and prints a risk summary that the workflow captures into a file. The runner has no interactive terminal. Which command belongs in the workflow step?",
+    "options": [
+      { "id": "A", "text": "claude --batch \"Summarize the risk of this diff\" > risk.md" },
+      { "id": "B", "text": "claude -p \"Summarize the risk of this diff\" > risk.md" },
+      { "id": "C", "text": "CLAUDE_HEADLESS=true claude \"Summarize the risk of this diff\" > risk.md" },
+      { "id": "D", "text": "claude \"Summarize the risk of this diff\" < /dev/null > risk.md" }
+    ],
+    "correctAnswer": "B",
+    "explanation": "The -p flag is the only supported headless mode: it processes the prompt, writes the response to stdout (here captured into risk.md), and exits cleanly—exactly what a CI step requires. Option A uses --batch, which is not a real flag and will error. Option C relies on CLAUDE_HEADLESS, a fictional environment variable, so the CLI would still attempt an interactive session on a runner with no TTY. Option D's stdin redirect is a hack that does not put the CLI into print mode and behaves unpredictably in CI.",
+    "tags": ["headless", "p-flag", "fake-flags"]
+  },
+  {
+    "id": "q-d2-ci-002",
+    "domain": "claude-code-config",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "2.3",
+    "difficulty": "medium",
+    "question": "A platform engineer copies a pipeline snippet from an internal wiki: 'claude --batch reads prompts from a file and processes them without a terminal, ideal for CI.' He cannot find --batch in the help output and the command exits with an unknown-flag error. What should he conclude?",
+    "options": [
+      { "id": "A", "text": "The flag was removed in a recent release; pinning an older CLI version will restore it" },
+      { "id": "B", "text": "The flag requires CLAUDE_HEADLESS=true to be exported first; alone it is rejected" },
+      { "id": "C", "text": "Batch processing is only available through the Batch API, so Claude Code cannot run in CI at all" },
+      { "id": "D", "text": "The wiki is wrong: --batch has never existed, and non-interactive CI invocation is done with the -p flag" }
+    ],
+    "correctAnswer": "D",
+    "explanation": "--batch is a well-known fake-flag distractor; it has never been part of the CLI, which is why it appears in neither the help output nor any version. The supported non-interactive mechanism is -p, which prints the result and exits, making it the correct CI invocation. Option A sends him on a version-pinning hunt for a flag that never shipped. Option B chains two fictions together—CLAUDE_HEADLESS is also fake. Option C conflates the Messages Batch API (a pricing/throughput feature) with CLI headless mode; Claude Code runs fine in CI with -p.",
+    "tags": ["fake-flags", "p-flag", "headless"]
+  },
+  {
+    "id": "q-d2-ci-003",
+    "domain": "claude-code-config",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "2.3",
+    "difficulty": "medium",
+    "question": "A Jenkins job invokes Claude Code to label flaky tests. The author 'solved' the no-TTY problem by redirecting stdin from /dev/null, and the job sometimes exits instantly with no output, sometimes hangs. A reviewer flags the approach. What is the correct assessment?",
+    "options": [
+      { "id": "A", "text": "The redirect is a fragile workaround, not a supported mode; the job should invoke claude -p so the CLI runs print-and-exit deliberately" },
+      { "id": "B", "text": "The redirect is correct but Jenkins also needs a pseudo-TTY plugin for it to behave consistently" },
+      { "id": "C", "text": "The redirect should target /dev/zero instead of /dev/null to keep the input stream open" },
+      { "id": "D", "text": "The job should export CLAUDE_HEADLESS=true alongside the redirect to stabilize the behavior" }
+    ],
+    "correctAnswer": "A",
+    "explanation": "Redirecting stdin from /dev/null does not switch the CLI into a non-interactive mode—it just starves an interactive session of input, producing exactly the flaky exit-or-hang behavior observed. The -p flag is the designed print mode: deterministic process-prompt, write-stdout, exit semantics that CI can rely on. Option B layers more workaround machinery on top of the hack. Option C swaps one stdin trick for another without addressing the mode problem. Option D adds a fake environment variable, compounding the error.",
+    "tags": ["headless", "p-flag", "fake-flags"]
+  },
+  {
+    "id": "q-d2-ci-004",
+    "domain": "claude-code-config",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "2.4",
+    "difficulty": "medium",
+    "question": "Your release pipeline runs Claude Code headlessly with an MCP server that posts release notes to GitHub. The server needs a token with repo write access. The pipeline runs from the same committed .mcp.json developers use locally. How should the token reach the server in both environments?",
+    "options": [
+      { "id": "A", "text": "Commit a CI-only token in .mcp.json since pipeline tokens are not personal credentials" },
+      { "id": "B", "text": "Maintain two .mcp.json files—one committed without the token and a tokenized copy stored in the CI artifact store" },
+      { "id": "C", "text": "Reference it as ${GITHUB_TOKEN} in the committed .mcp.json; developers export it locally and the pipeline injects it from its secrets manager" },
+      { "id": "D", "text": "Pass the token as a CLI argument to claude -p so it never appears in any configuration file" }
+    ],
+    "correctAnswer": "C",
+    "explanation": "One committed .mcp.json with ${GITHUB_TOKEN} substitution serves both environments: developers export the variable locally, and CI injects it from its secrets manager—no credential ever enters version control. Option A commits a live write-scoped token, indistinguishable in risk from committing any other secret. Option B forks the configuration, guaranteeing the two copies drift and doubling maintenance. Option D is not how MCP servers receive credentials, and CLI arguments leak into process lists and shell history anyway.",
+    "tags": ["secrets", "env-var-substitution", "mcp-json"]
+  },
+  {
+    "id": "q-d2-ci-005",
+    "domain": "claude-code-config",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "2.4",
+    "difficulty": "medium",
+    "question": "A nightly pipeline job runs Claude Code with -p to triage new dependency vulnerabilities using a security-scanner MCP server. The job fails with 'tool not found' on the runner, though the same prompt works on the security lead's laptop. What is the most likely cause and fix?",
+    "options": [
+      { "id": "A", "text": "Headless mode disables MCP servers by design; the job must run interactively" },
+      { "id": "B", "text": "The server is configured in the lead's personal ~/.claude.json; defining it in the repo's committed .mcp.json makes it available to the runner's checkout" },
+      { "id": "C", "text": "The runner's CLAUDE.md is missing the tool-enable directive that the laptop has" },
+      { "id": "D", "text": "The -p flag requires tools to be re-declared in the prompt text itself" }
+    ],
+    "correctAnswer": "B",
+    "explanation": "The laptop-works-runner-fails pattern points to configuration scope: a server registered in the lead's personal ~/.claude.json travels with her machine, not the repository. Moving the definition into the committed .mcp.json puts it in the checkout that the CI runner clones, so headless runs find the tool. Option A is false—-p sessions use configured MCP servers normally. Option C invents a CLAUDE.md directive; memory files do not enable tools. Option D is fictional; prompts never re-declare tool configurations.",
+    "tags": ["mcp-config", "mcp-json", "headless", "user-level"]
+  },
+  {
+    "id": "q-d2-ci-006",
+    "domain": "claude-code-config",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "2.5",
+    "difficulty": "hard",
+    "question": "An autonomous pipeline stage lets Claude Code fix failing tests and push a branch. Security requires that the agent can never run commands that touch the cloud CLI (aws, gcloud) during this stage, even if a poisoned test file tries to prompt-inject it. The current safeguard is a warning paragraph in the pipeline prompt. What is the correct hardening?",
+    "options": [
+      { "id": "A", "text": "Add a PreToolUse hook in the project settings that inspects Bash invocations and blocks aws and gcloud commands before they execute" },
+      { "id": "B", "text": "Strengthen the prompt warning and add a CLAUDE.md rule repeating the prohibition" },
+      { "id": "C", "text": "Scan test files for suspicious strings before the stage runs and skip the stage if any are found" },
+      { "id": "D", "text": "Run the stage twice and only accept results when both runs avoided cloud commands" }
+    ],
+    "correctAnswer": "A",
+    "explanation": "Prompt injection defeats prompt-level defenses by definition, so the prohibition must live below the model: a PreToolUse hook deterministically inspects and blocks matching Bash commands on every invocation, regardless of what the context says. Option B adds more of the same defeasible layer. Option C is a brittle heuristic—injections need not contain obvious suspicious strings—and skipping the stage breaks the pipeline's purpose. Option D is probabilistic theater: two compromised runs can agree, and the cost doubles while the guarantee remains zero.",
+    "tags": ["hooks", "root-not-coat", "headless"]
+  },
+  {
+    "id": "q-d2-ci-007",
+    "domain": "claude-code-config",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "2.3",
+    "difficulty": "easy",
+    "question": "A GitLab CI job that calls Claude Code to generate API docs has hung at 'waiting for input' for 40 minutes before hitting the job timeout. The command in the YAML is: claude \"Generate API docs for the changed endpoints\". What single change fixes the job?",
+    "options": [
+      { "id": "A", "text": "Add timeout-minutes to the job so it fails faster and retries automatically" },
+      { "id": "B", "text": "Export CI=true so Claude Code detects the pipeline environment and skips prompts" },
+      { "id": "C", "text": "Add the -p flag so the CLI runs non-interactively: process the prompt, print the docs, exit" },
+      { "id": "D", "text": "Move the prompt into a heredoc piped to the command so stdin is satisfied" }
+    ],
+    "correctAnswer": "C",
+    "explanation": "Without -p the CLI starts an interactive session, and on a TTY-less runner it simply waits for input forever—the observed hang. Adding -p switches to print mode: the prompt is processed once, output goes to stdout, and the process exits, which is the entire fix. Option A makes the failure faster, not absent, and retries will hang identically. Option B relies on environment detection behavior that is not the supported mechanism for headless runs. Option D feeds stdin to a session that still expects an interactive loop, another fragile workaround.",
+    "tags": ["p-flag", "headless", "fake-flags"]
+  },
+  {
+    "id": "q-d2-ci-008",
+    "domain": "claude-code-config",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "2.5",
+    "difficulty": "hard",
+    "question": "Your headless pipeline stage needs Claude Code to run git, npm test, and a coverage script without permission prompts, since no human can approve them. An engineer proposes running the stage with all permission checks disabled 'because CI is sandboxed anyway.' The runner also holds deploy credentials for a later stage. What do you direct instead?",
+    "options": [
+      { "id": "A", "text": "Accept the proposal; ephemeral runners make permission hygiene redundant" },
+      { "id": "B", "text": "Replace the headless run with an interactive session that a release engineer approves in real time" },
+      { "id": "C", "text": "Keep checks enabled but have the prompt instruct Claude to only use git, npm, and the coverage script" },
+      { "id": "D", "text": "Commit a settings allowlist permitting exactly the git, npm test, and coverage commands the stage needs, leaving everything else denied" }
+    ],
+    "correctAnswer": "D",
+    "explanation": "Headless permission handling should be an explicit, minimal allowlist in committed settings: the three needed command families run unprompted while everything else—including anything that could touch the deploy credentials—stays denied. Option A's sandbox argument collapses because the runner is not credential-free; disabling checks hands the agent everything on the box. Option B defeats the purpose of CI automation and does not scale. Option C confuses instructions with enforcement—prompt text cannot grant or deny permissions and is bypassable.",
+    "tags": ["hooks", "headless", "root-not-coat"]
+  },
+  {
+    "id": "q-d2-ci-009",
+    "domain": "claude-code-config",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "2.1",
+    "difficulty": "hard",
+    "question": "PR-review comments generated by Claude Code in CI ignore the team's review checklist, while the same prompts on the staff engineer's laptop produce compliant reviews. Investigation shows the checklist exists only in her ~/.claude/CLAUDE.md. The pipeline checks out the repo fresh on each run. What is the durable fix?",
+    "options": [
+      { "id": "A", "text": "Move the checklist into the repo's project-level .claude/CLAUDE.md so every fresh checkout—human or CI—loads it" },
+      { "id": "B", "text": "Provision the CI runner image with a copy of her ~/.claude/CLAUDE.md baked into the home directory" },
+      { "id": "C", "text": "Prepend the checklist text to the pipeline prompt string on every invocation" },
+      { "id": "D", "text": "Have the pipeline clone her dotfiles repository before invoking Claude Code" }
+    ],
+    "correctAnswer": "A",
+    "explanation": "The checklist is team knowledge that must travel with the repository, so the project-level .claude/CLAUDE.md is the durable home: every fresh checkout—developer laptop or ephemeral runner—loads it automatically and changes flow through normal code review. Option B bakes one person's personal file into infrastructure, creating an unversioned, stale-prone snapshot. Option C duplicates the checklist into pipeline code, splitting the source of truth in two. Option D couples the pipeline to an individual's personal dotfiles, a fragile and inappropriate dependency.",
+    "tags": ["claude-md-hierarchy", "project-level", "user-level", "headless"]
+  },
+  {
+    "id": "q-d2-sde-001",
+    "domain": "claude-code-config",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "2.3",
+    "difficulty": "easy",
+    "question": "A data team schedules an hourly job in which Claude Code reads newly landed invoice text files and prints extracted JSON to stdout for a loader script. The job runs on a worker VM with no terminal attached. Which invocation pattern is correct?",
+    "options": [
+      { "id": "A", "text": "Run claude with CLAUDE_HEADLESS=true exported in the job's environment file" },
+      { "id": "B", "text": "Run claude --batch with the invoice directory as an argument" },
+      { "id": "C", "text": "Run claude interactively under a tmux session the VM keeps alive between runs" },
+      { "id": "D", "text": "Run claude -p with the extraction prompt so each invocation prints the JSON and exits" }
+    ],
+    "correctAnswer": "D",
+    "explanation": "Scheduled, unattended extraction is the textbook -p use case: each run processes the prompt, emits the JSON to stdout for the loader, and exits with no terminal required. Option A depends on CLAUDE_HEADLESS, an environment variable that does not exist, so the session would still be interactive. Option B uses --batch, a fake flag that errors immediately. Option C keeps a long-lived interactive session alive as a workaround—fragile, stateful, and unable to provide clean per-run stdout for the loader.",
+    "tags": ["headless", "p-flag", "fake-flags"]
+  },
+  {
+    "id": "q-d2-sde-002",
+    "domain": "claude-code-config",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "2.2",
+    "difficulty": "medium",
+    "question": "Your extraction repo keeps JSON Schema definitions under schemas/, with strict rules: never widen a type without versioning, always include null in optional field types, and document every enum value. These rules consume 900 tokens and matter only when schema files are edited. How should they be configured?",
+    "options": [
+      { "id": "A", "text": "Inline them at the top of every schema file as JSON comments so they travel with the data" },
+      { "id": "B", "text": "Add them to the user-level CLAUDE.md of the data engineers who own the schemas" },
+      { "id": "C", "text": "Put them in .claude/rules/schemas.md with frontmatter paths: [\"schemas/**\"] so they load only when schema files are in scope" },
+      { "id": "D", "text": "Add them to the project CLAUDE.md since schema integrity is important enough to always load" }
+    ],
+    "correctAnswer": "C",
+    "explanation": "A conditional rules file with a schemas/** paths glob delivers the guidance exactly when schema files are involved and costs nothing the rest of the time—the designed pattern for file-scoped conventions. Option A is invalid for strict JSON files, which forbid comments, and mixes governance into data artifacts. Option B hides team rules in personal files, so any other contributor edits schemas unguided. Option D works but pays 900 always-loaded tokens for rarely-needed rules; importance does not justify permanent context residency when scoped loading exists.",
+    "tags": ["conditional-rules", "frontmatter-paths", "claude-md-hierarchy"]
+  },
+  {
+    "id": "q-d2-sde-003",
+    "domain": "claude-code-config",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "2.4",
+    "difficulty": "hard",
+    "question": "An extraction platform uses an MCP server that queries a production read-replica via DATABASE_URL containing a password. The platform repo's .mcp.json is committed and shared by twelve engineers and three pipeline environments, each with different replica credentials. A proposal suggests committing a 'default' connection string so onboarding is faster. What do you mandate?",
+    "options": [
+      { "id": "A", "text": "Accept the default string but point it at a low-privilege staging replica to limit damage" },
+      { "id": "B", "text": "Keep .mcp.json committed with \"${DATABASE_URL}\" substitution; every engineer and environment supplies its own value through its environment or secrets manager" },
+      { "id": "C", "text": "Move the server into each engineer's ~/.claude.json so connection strings never coexist in one file" },
+      { "id": "D", "text": "Encrypt .mcp.json in the repo and distribute the decryption key in the onboarding doc" }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Env-var substitution is built for exactly this many-principals problem: one committed server definition with ${DATABASE_URL}, and each engineer or pipeline supplies its own credential from its environment—nothing secret in git, no per-environment forks. Option A still commits a live credential; 'low-privilege' production-adjacent access is still a leaked credential. Option C destroys the shared configuration for twelve engineers and does not cover the three pipeline environments. Option D adds key-distribution overhead and the key in an onboarding doc is itself a committed-secret pattern.",
+    "tags": ["secrets", "env-var-substitution", "mcp-json", "mcp-config"]
+  },
+  {
+    "id": "q-d2-sde-004",
+    "domain": "claude-code-config",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "2.1",
+    "difficulty": "medium",
+    "question": "An extraction team's standards—always emit null for absent fields, never invent totals, snake_case keys—were written up by the original engineer, who has since left. Her laptop is wiped, and suddenly Claude Code stops following the standards for everyone working in the repo. What happened, and what prevents a recurrence?",
+    "options": [
+      { "id": "A", "text": "The standards lived only in her user-level ~/.claude/CLAUDE.md; recreating them in the repo's project-level .claude/CLAUDE.md makes them survive any individual" },
+      { "id": "B", "text": "Her departure invalidated the repo's MCP credentials; rotating tokens in .mcp.json restores the behavior" },
+      { "id": "C", "text": "The standards expired from Claude's long-term memory; re-running the original sessions will restore them" },
+      { "id": "D", "text": "The project CLAUDE.md was corrupted on her last push; reverting the file in git history fixes it" }
+    ],
+    "correctAnswer": "A",
+    "explanation": "Standards that vanish with one person's machine were never in the repository—they lived in her personal user-level file, which is exactly the hierarchy trap. The team-wide behavior worked only when sessions ran on her laptop or copied her setup. Committing the standards to the project-level .claude/CLAUDE.md makes them version-controlled institutional knowledge that survives turnover. Option B confuses credentials with conventions; tokens do not change output style. Option C invents persistent cross-session model memory. Option D is checkable in seconds and contradicted by the laptop-wipe timing.",
+    "tags": ["claude-md-hierarchy", "user-level", "project-level"]
+  },
+  {
+    "id": "q-d2-sde-005",
+    "domain": "claude-code-config",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "2.2",
+    "difficulty": "easy",
+    "question": "A Claude Code skill validates extracted records against a schema and prints a line-by-line report for each of the 500 records it checks. The engineer running it only cares about the final pass/fail summary, but each run floods the main session with the full report. Which skill configuration solves this?",
+    "options": [
+      { "id": "A", "text": "Lower the skill's verbosity by asking Claude to print less in the skill prompt, accepting occasional full dumps" },
+      { "id": "B", "text": "Run the skill only at the end of the session so the flooding cannot affect subsequent work" },
+      { "id": "C", "text": "Set context: fork on the skill so validation runs in an isolated subagent and only the summary returns to the main session" },
+      { "id": "D", "text": "Move the validation rules into CLAUDE.md so the skill no longer needs to print them" }
+    ],
+    "correctAnswer": "C",
+    "explanation": "context: fork is the mechanism for verbose, self-contained work: the 500-record report is generated inside an isolated subagent, and only the pass/fail summary crosses back into the main session, keeping its context clean. Option A is probabilistic—prompted brevity sometimes fails, and the underlying isolation problem remains. Option B reorders the pollution instead of preventing it, and constrains the workflow artificially. Option D misreads the problem: the flood is per-record output, not rule text, so relocating rules changes nothing.",
+    "tags": ["skills", "context-fork"]
+  }
+]

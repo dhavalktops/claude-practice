@@ -1,0 +1,512 @@
+[
+  {
+    "id": "q-d5-cs-001",
+    "domain": "context-reliability",
+    "scenario": "customer-support",
+    "taskStatement": "5.1",
+    "difficulty": "easy",
+    "question": "A support agent has handled a 2-hour chat covering three billing issues. Two are fully resolved; the customer is now troubleshooting a failed refund. The conversation is approaching the context limit. How should the architect compress the session?",
+    "options": [
+      {"id": "A", "text": "Apply uniform progressive summarization to the entire conversation so every issue is compressed equally."},
+      {"id": "B", "text": "Replace the two resolved issues with a narrative summary, but keep the verbatim message history for the active refund issue."},
+      {"id": "C", "text": "Truncate the oldest messages until the conversation fits, regardless of which issue they belong to."},
+      {"id": "D", "text": "Move the whole conversation to a vector store and retrieve chunks semantically on each turn."}
+    ],
+    "correctAnswer": "B",
+    "explanation": "The rule is 'Summarize the DEAD, keep the LIVE': resolved issues can become a narrative summary, but the active issue needs verbatim history because the model is still reasoning over its details. Option A blurs facts in the live issue along with the dead ones. Option C may delete context the active issue depends on. Option D adds retrieval infrastructure when a simple selective compression fixes the root problem.",
+    "tags": ["compression", "summarize-dead", "root-not-coat"]
+  },
+  {
+    "id": "q-d5-cs-002",
+    "domain": "context-reliability",
+    "scenario": "customer-support",
+    "taskStatement": "5.1",
+    "difficulty": "medium",
+    "question": "After several rounds of summarization in long support sessions, an agent starts telling customers their disputed charge was 'approximately $850' when the actual amount is $847.32, and it misquotes order dates. The summaries read fine to humans. What is the correct architectural fix?",
+    "options": [
+      {"id": "A", "text": "Keep transactional facts (IDs, amounts, dates) in a structured block stored outside the summary and inject it into every prompt verbatim."},
+      {"id": "B", "text": "Lower the temperature to 0 during summarization so numbers are reproduced deterministically."},
+      {"id": "C", "text": "Add a system-prompt instruction telling the model never to round monetary values."},
+      {"id": "D", "text": "Summarize less often by raising the token threshold that triggers compression."}
+    ],
+    "correctAnswer": "A",
+    "explanation": "Progressive summarization inherently blurs precise facts ($847.32 becomes 'approximately $850'), so the fix is structural: pull IDs, amounts, and dates into a structured block kept outside the summary and injected every prompt. Temperature 0 (B) does not stop lossy paraphrasing. A prompt instruction (C) is a coat over the root cause and still degrades across summarization rounds. Raising the threshold (D) only delays the corruption.",
+    "tags": ["structured-facts", "compression", "root-not-coat"]
+  },
+  {
+    "id": "q-d5-cs-003",
+    "domain": "context-reliability",
+    "scenario": "customer-support",
+    "taskStatement": "5.2",
+    "difficulty": "medium",
+    "question": "A customer resumes a support session from yesterday. The agent confidently repeats that the outage 'will be resolved in 24 hours' — a tool result fetched during the original session that is now wrong. The status API itself is current. How do you prevent stale answers on resumption?",
+    "options": [
+      {"id": "A", "text": "Append a fresh status check to the end of the resumed context and let the model reconcile the two results."},
+      {"id": "B", "text": "Discard the entire prior conversation and start a brand-new session for every resumption."},
+      {"id": "C", "text": "Resume with the full human/assistant turns, but filter out old tool_result messages so the agent must re-fetch current data."},
+      {"id": "D", "text": "Add a system-prompt rule instructing the model to distrust any tool data older than one hour."}
+    ],
+    "correctAnswer": "C",
+    "explanation": "Dropping old tool_results on resume keeps conversational continuity (human/assistant turns) while removing the stale data, which forces a fresh re-fetch — the agent cannot quote what is no longer in context. Option A leaves both results visible and the model may still cite the stale one. Option B destroys continuity the customer expects. Option D relies on model discretion against data sitting in context, which is unreliable.",
+    "tags": ["stale-tool-results", "resumption"]
+  },
+  {
+    "id": "q-d5-cs-004",
+    "domain": "context-reliability",
+    "scenario": "customer-support",
+    "taskStatement": "5.4",
+    "difficulty": "easy",
+    "question": "You are defining when a billing support agent should hand a conversation to a human. Which set of escalation triggers is reliable in production?",
+    "options": [
+      {"id": "A", "text": "Negative sentiment detected in the customer's messages, plus the model's self-rated confidence dropping below 70%."},
+      {"id": "B", "text": "An auto-classifier that scores each turn for frustration, combined with message length spikes."},
+      {"id": "C", "text": "The model self-reporting uncertainty, sentiment analysis, and any mention of a competitor."},
+      {"id": "D", "text": "An explicit customer request for a human, a policy gap the agent cannot interpret, or a state where no further progress is possible."}
+    ],
+    "correctAnswer": "D",
+    "explanation": "The three reliable triggers are explicit human request, an uninterpretable policy gap, and no progress possible — all observable, deterministic conditions. Sentiment analysis (A, B), model self-rated confidence (A, C), and auto-classifiers (B) are the classic unreliable distractors: sentiment misfires on neutral-but-stuck customers, and models are poorly calibrated about their own confidence, producing both missed and spurious escalations.",
+    "tags": ["escalation-triggers", "three-real-three-fake"]
+  },
+  {
+    "id": "q-d5-cs-005",
+    "domain": "context-reliability",
+    "scenario": "customer-support",
+    "taskStatement": "5.4",
+    "difficulty": "easy",
+    "question": "Mid-conversation, a customer types: 'Stop. I want a human NOW.' The agent has nearly finished diagnosing their shipping issue and one clarifying question would complete the diagnosis. What should the agent do?",
+    "options": [
+      {"id": "A", "text": "Escalate immediately to a human without asking any further questions."},
+      {"id": "B", "text": "Ask the single clarifying question first so the human receives a complete diagnosis."},
+      {"id": "C", "text": "Offer a summary of progress so far and ask the customer to confirm they still want a human."},
+      {"id": "D", "text": "Run sentiment analysis to verify the frustration is genuine before routing to the queue."}
+    ],
+    "correctAnswer": "A",
+    "explanation": "An explicit 'human NOW' request must trigger immediate escalation — continuing to engage, even helpfully, violates the trigger and further frustrates the customer. Options B and C both keep the customer talking to the bot after they demanded a person, which is the exact anti-pattern. Option D gates a reliable, explicit trigger behind an unreliable signal (sentiment), inverting the '3 Real, 3 Fake' rule.",
+    "tags": ["escalation-triggers", "three-real-three-fake"]
+  },
+  {
+    "id": "q-d5-cs-006",
+    "domain": "context-reliability",
+    "scenario": "customer-support",
+    "taskStatement": "5.4",
+    "difficulty": "easy",
+    "question": "Your support agent escalates a refund dispute to a human specialist. The session spans 90 minutes and 140 messages. What should the handoff payload to the human contain?",
+    "options": [
+      {"id": "A", "text": "The full raw transcript, so the human can see every detail without any AI-introduced interpretation."},
+      {"id": "B", "text": "A structured summary with fields like customer_id, root_cause, disputed amount, and recommended_action."},
+      {"id": "C", "text": "A one-line subject and the customer's last three messages, keeping the handoff lightweight."},
+      {"id": "D", "text": "The model's chain-of-thought reasoning log, so the human can audit how the agent reached its conclusion."}
+    ],
+    "correctAnswer": "B",
+    "explanation": "Handoffs should be a structured summary — customer_id, root_cause, amount, recommended_action — so the human can act in seconds. A raw transcript dump (A) forces the human to re-read 140 messages and is the classic wrong-answer distractor. Three messages (C) omit the root cause and transactional facts. A reasoning log (D) documents the agent, not the customer's problem, and is equally slow to parse.",
+    "tags": ["structured-handoff", "escalation-triggers"]
+  },
+  {
+    "id": "q-d5-cs-007",
+    "domain": "context-reliability",
+    "scenario": "customer-support",
+    "taskStatement": "5.2",
+    "difficulty": "medium",
+    "question": "Your support agent calls a CRM tool that returns a 40-field JSON record per customer — internal flags, marketing scores, audit metadata — but the agent only ever uses 5 fields. Context fills fast and answers occasionally cite irrelevant internal fields. What is the best fix?",
+    "options": [
+      {"id": "A", "text": "Instruct the model in the system prompt to ignore all fields except the five it needs."},
+      {"id": "B", "text": "Switch to a model with a larger context window so the full records fit comfortably."},
+      {"id": "C", "text": "Filter the response application-side (e.g., a PostToolUse hook) so only the 5 relevant fields ever reach the model."},
+      {"id": "D", "text": "Have the model summarize each CRM record into prose immediately after fetching it."}
+    ],
+    "correctAnswer": "C",
+    "explanation": "Pruning tool output before the model sees it — via an application-side filter or PostToolUse hook — removes both the token bloat and the leakage of internal fields at the root. A prompt instruction (A) still pays the tokens and relies on model discretion to ignore data in context. A larger window (B) treats the symptom and raises cost. Model-side summarization (D) spends tokens reading the junk first and can blur the 5 precise fields you need.",
+    "tags": ["context-pruning", "post-tool-hook", "root-not-coat"]
+  },
+  {
+    "id": "q-d5-cs-008",
+    "domain": "context-reliability",
+    "scenario": "customer-support",
+    "taskStatement": "5.1",
+    "difficulty": "hard",
+    "question": "A telecom support agent runs multi-hour sessions: many resolved issues, one live dispute over a $1,243.07 early-termination fee, and periodic compression to stay under the limit. After compression, the agent once quoted 'around $1,200' and lost the dispute case number. Which design prevents both failures while keeping sessions within budget?",
+    "options": [
+      {"id": "A", "text": "Compress nothing; instead raise the compression threshold and trim whitespace and tool metadata to recover tokens."},
+      {"id": "B", "text": "Summarize all issues uniformly but instruct the summarizer to copy any numbers it sees into the summary text."},
+      {"id": "C", "text": "Keep verbatim history for every issue and offload the oldest turns to a vector store queried on demand."},
+      {"id": "D", "text": "Summarize resolved issues narratively, keep the live dispute verbatim, and inject a structured facts block (case number, $1,243.07, dates) into every prompt."}
+    ],
+    "correctAnswer": "D",
+    "explanation": "This combines both Domain 5 compression rules: 'summarize the DEAD, keep the LIVE' plus transactional facts held in a structured block outside the summary, injected every prompt, so amounts and case numbers survive any number of compression rounds. Option A merely postpones the limit. Option B still subjects numbers to progressive paraphrasing inside prose. Option C adds retrieval infrastructure and risks the live dispute's facts not being retrieved on the turn that needs them.",
+    "tags": ["compression", "summarize-dead", "structured-facts"]
+  },
+  {
+    "id": "q-d5-cg-001",
+    "domain": "context-reliability",
+    "scenario": "code-generation",
+    "taskStatement": "5.3",
+    "difficulty": "easy",
+    "question": "An agent must add a feature to an unfamiliar 200K-line monorepo. Its current behavior is to open and read 15 source files one after another before writing any code, burning most of the context window. What exploration strategy should the architect enforce?",
+    "options": [
+      {"id": "A", "text": "Start broad — read CLAUDE.md/README for orientation, trace imports from the entry point, then generate targeted subtasks from those findings."},
+      {"id": "B", "text": "Keep sequential reading but raise the file limit to 30 so the agent gains fuller coverage before coding."},
+      {"id": "C", "text": "Embed the entire repository into a vector database and retrieve similar files for every step."},
+      {"id": "D", "text": "Skip exploration entirely and rely on compiler errors to reveal which files matter."}
+    ],
+    "correctAnswer": "A",
+    "explanation": "'Broad → Pinpoint' is the correct pattern: orientation docs first, then import tracing, then dynamically generated subtasks — high signal per token. Reading more files sequentially (B) scales the anti-pattern instead of fixing it. Embedding the whole repo (C) is heavyweight infrastructure for a problem that import tracing solves directly. Trial-by-compiler (D) produces thrashing edits without architectural understanding.",
+    "tags": ["broad-to-pinpoint", "root-not-coat"]
+  },
+  {
+    "id": "q-d5-cg-002",
+    "domain": "context-reliability",
+    "scenario": "code-generation",
+    "taskStatement": "5.3",
+    "difficulty": "medium",
+    "question": "A team wants Claude Code to evaluate two competing refactors of their payment module — one using a strategy pattern, one using middleware — and produce a recommendation. They worry that exploring one approach will bias the model's work on the other. How should the comparison be run?",
+    "options": [
+      {"id": "A", "text": "Explore both approaches in one session, asking the model to keep its analyses in clearly separated sections."},
+      {"id": "B", "text": "Explore the strategy pattern first, compact the conversation, then explore middleware in the freed context."},
+      {"id": "C", "text": "Use fork_session to branch into two isolated sessions, develop each approach independently, then compare the results."},
+      {"id": "D", "text": "Have one session implement approach one while a stronger model critiques it, then swap roles for approach two."}
+    ],
+    "correctAnswer": "C",
+    "explanation": "fork_session creates two branches from the same starting context so each refactor is developed without contamination from the other, and the outputs can be compared cleanly. Sections in one session (A) still share context — reasoning from one approach leaks into the other. Compaction (B) carries summarized residue of the first approach into the second. Option D adds a critic model but never removes the cross-contamination problem.",
+    "tags": ["fork-session", "broad-to-pinpoint"]
+  },
+  {
+    "id": "q-d5-cg-003",
+    "domain": "context-reliability",
+    "scenario": "code-generation",
+    "taskStatement": "5.3",
+    "difficulty": "medium",
+    "question": "Before generating a migration script, an agent assembles a 60K-token context: schema docs, ORM conventions, and — buried near the middle — the critical constraint that the orders table must never be locked during business hours. The generated script repeatedly violates this constraint. Why, and what is the fix?",
+    "options": [
+      {"id": "A", "text": "The constraint is ambiguous; rewrite it in stricter language and repeat it three times within the same middle section."},
+      {"id": "B", "text": "Lost-in-the-middle: models attend best to the start and end of long contexts, so move critical constraints to the top and add section-heading anchors."},
+      {"id": "C", "text": "The context is too long for any placement to work; split the task across multiple smaller model calls."},
+      {"id": "D", "text": "The model needs reinforcement; add a final validation pass where a second agent checks the script against the full context."}
+    ],
+    "correctAnswer": "B",
+    "explanation": "This is the lost-in-the-middle effect: attention is strongest at the beginning and end of a long context, so material buried mid-context gets dropped. The fix is positional — put key constraints at the top and use section headings as anchors. Repeating it in the middle (A) keeps it in the weak zone. Splitting calls (C) is unnecessary when placement solves it. A validation agent (D) layers infrastructure over a root cause fixable by restructuring the prompt.",
+    "tags": ["lost-in-the-middle", "root-not-coat"]
+  },
+  {
+    "id": "q-d5-mar-001",
+    "domain": "context-reliability",
+    "scenario": "multi-agent-research",
+    "taskStatement": "5.3",
+    "difficulty": "medium",
+    "question": "A research coordinator aggregates six subagent reports into a 70K-token synthesis context, appending each report in completion order. The final brief consistently omits conclusions from reports that landed in the middle of the context. What should the architect change?",
+    "options": [
+      {"id": "A", "text": "Increase the synthesis model's context window so all six reports fit with more headroom."},
+      {"id": "B", "text": "Run synthesis twice and merge the two briefs to recover anything missed on the first pass."},
+      {"id": "C", "text": "Instruct the synthesizer to explicitly cite every report at least once."},
+      {"id": "D", "text": "Restructure the context: place each report's key findings at the top and mark report bodies with clear section-heading anchors."}
+    ],
+    "correctAnswer": "D",
+    "explanation": "Middle-positioned reports are victims of lost-in-the-middle; the fix is structural placement — key findings promoted to the top, with section headings acting as attention anchors into the bodies. A larger window (A) does not change the attention curve, it just makes the middle bigger. Double synthesis (B) doubles cost and both passes suffer the same bias. A citation mandate (C) yields token mentions of middle reports without genuine incorporation of their content.",
+    "tags": ["lost-in-the-middle"]
+  },
+  {
+    "id": "q-d5-mar-002",
+    "domain": "context-reliability",
+    "scenario": "multi-agent-research",
+    "taskStatement": "5.2",
+    "difficulty": "medium",
+    "question": "A literature-review agent runs 45-minute explorations across dozens of papers. Late in each run it contradicts decisions it made earlier — re-including sources it had rejected — because those decisions have scrolled out of effective context. What is the recommended pattern?",
+    "options": [
+      {"id": "A", "text": "Have the agent maintain a scratchpad.md of findings and decisions as it works, and reference that file instead of raw conversation history."},
+      {"id": "B", "text": "Re-inject the full conversation history at every step so earlier decisions are always visible."},
+      {"id": "C", "text": "Cap explorations at 15 minutes and chain multiple short sessions to avoid decisions aging out."},
+      {"id": "D", "text": "Add a rule to the system prompt: never contradict a previously stated decision."}
+    ],
+    "correctAnswer": "A",
+    "explanation": "For explorations beyond ~30 minutes, the playbook pattern is a scratchpad.md the agent updates with findings and decisions, then consults as durable external memory — compact, current, and immune to context churn. Re-injecting full history (B) is exactly the token bloat the scratchpad replaces. Chained short sessions (C) fragment the investigation and lose cross-session reasoning. A prompt rule (D) cannot work when the prior decision is no longer in context to be honored.",
+    "tags": ["scratchpad", "compression"]
+  },
+  {
+    "id": "q-d5-mar-003",
+    "domain": "context-reliability",
+    "scenario": "multi-agent-research",
+    "taskStatement": "5.2",
+    "difficulty": "medium",
+    "question": "Research subagents call an academic-metadata API that returns 40 fields per paper (citation graphs, publisher data, license details). Each subagent uses only title, authors, abstract, year, and DOI, yet contexts overflow after about 30 papers. Where should this be fixed?",
+    "options": [
+      {"id": "A", "text": "In the prompt: tell each subagent to mentally disregard all but the five fields when reasoning."},
+      {"id": "B", "text": "At the tool boundary: an application-side filter or PostToolUse hook strips each response to the five needed fields before the model sees it."},
+      {"id": "C", "text": "In the orchestrator: spawn more subagents and assign fewer papers to each so no context overflows."},
+      {"id": "D", "text": "In the model config: enable automatic context compaction so older tool results compress as the window fills."}
+    ],
+    "correctAnswer": "B",
+    "explanation": "The 35 unused fields should never enter the context at all — an application-side filter or PostToolUse hook trims the payload before the model sees it, cutting tokens roughly 8x at the root. A prompt instruction (A) still spends the tokens. More subagents (C) multiplies cost to accommodate waste rather than removing it. Auto-compaction (D) reactively squeezes data that never needed to be there, and may blur fields like DOIs that must stay exact.",
+    "tags": ["context-pruning", "post-tool-hook", "root-not-coat"]
+  },
+  {
+    "id": "q-d5-mar-004",
+    "domain": "context-reliability",
+    "scenario": "multi-agent-research",
+    "taskStatement": "5.2",
+    "difficulty": "hard",
+    "question": "A market-intelligence agent pauses a competitive analysis on Friday and resumes Monday. Its Friday context contains web search and pricing-API tool results that are now outdated, but its analytical thread — hypotheses, eliminated options — must survive. How should resumption be implemented?",
+    "options": [
+      {"id": "A", "text": "Replay the full Friday transcript untouched and prepend a note stating that prices may have changed over the weekend."},
+      {"id": "B", "text": "Summarize the entire Friday session into one paragraph and start Monday from that summary alone."},
+      {"id": "C", "text": "Resume with all human/assistant turns intact but filter out Friday's tool_result messages, forcing fresh fetches of prices and search data."},
+      {"id": "D", "text": "Re-run the whole analysis from scratch on Monday, since any resumed context risks contamination by stale data."}
+    ],
+    "correctAnswer": "C",
+    "explanation": "The resumption pattern keeps the reasoning thread (human/assistant turns carry hypotheses and eliminated options) while dropping old tool_results, so the agent must re-fetch market data and cannot quote Friday's prices. A disclaimer note (A) leaves stale numbers in context competing with fresh ones. A single-paragraph summary (B) destroys the analytical detail that needed to survive. A full restart (D) wastes the weekend's reasoning when targeted filtering preserves it safely.",
+    "tags": ["stale-tool-results", "resumption"]
+  },
+  {
+    "id": "q-d5-mar-005",
+    "domain": "context-reliability",
+    "scenario": "multi-agent-research",
+    "taskStatement": "5.1",
+    "difficulty": "hard",
+    "question": "A coordinator orchestrates a 6-hour research program: four sub-investigations are complete, a fifth (regulatory analysis) is in progress, and exact figures from the finished work — sample sizes, effect sizes, dataset IDs — must remain quotable in the final report. The coordinator's context is nearly full. What is the strongest compression design?",
+    "options": [
+      {"id": "A", "text": "Compress all five investigation threads at the same ratio so no single thread dominates the window."},
+      {"id": "B", "text": "Delete the four completed threads entirely; their conclusions will be re-derivable from the final report draft."},
+      {"id": "C", "text": "Keep all five threads verbatim and stream overflow turns into a vector store for semantic recall."},
+      {"id": "D", "text": "Narratively summarize the four completed threads, keep the live regulatory thread verbatim, and hold exact figures in a structured facts block injected every prompt."}
+    ],
+    "correctAnswer": "D",
+    "explanation": "This applies both compression rules at once: completed (dead) threads become narrative summaries, the active (live) thread stays verbatim, and precise figures — which summarization would blur into 'approximately' — live in a structured block outside the summary, injected each prompt. Uniform compression (A) damages the live thread and the exact numbers equally. Deletion (B) loses figures that are not re-derivable. Option C avoids choosing and adds retrieval infrastructure with no guarantee the right figures surface when quoted.",
+    "tags": ["compression", "summarize-dead", "structured-facts"]
+  },
+  {
+    "id": "q-d5-mar-006",
+    "domain": "context-reliability",
+    "scenario": "multi-agent-research",
+    "taskStatement": "5.4",
+    "difficulty": "medium",
+    "question": "An autonomous research agent investigating a clinical question keeps looping: every remaining source is paywalled, and three successive tool calls have returned nothing new. The team wants a rule for when the agent should stop and hand off to a human researcher. Which trigger is reliable?",
+    "options": [
+      {"id": "A", "text": "Escalate when no further progress is possible — e.g., successive iterations produce no new information or every remaining path is blocked."},
+      {"id": "B", "text": "Escalate when the model's self-rated confidence in its eventual answer drops below a tuned threshold."},
+      {"id": "C", "text": "Escalate when an auxiliary classifier labels the agent's recent outputs as 'struggling'."},
+      {"id": "D", "text": "Escalate when sentiment analysis of the agent's own reasoning shows rising hedging language."}
+    ],
+    "correctAnswer": "A",
+    "explanation": "'No progress possible' is one of the three reliable triggers, and it is objectively measurable here: repeated iterations yielding no new information with all remaining paths blocked. Self-rated confidence (B) is poorly calibrated — models report high confidence while stuck and low confidence while succeeding. An auxiliary classifier (C) and sentiment over reasoning text (D) are both proxy signals from the unreliable trio, adding infrastructure that misfires instead of observing the actual stall.",
+    "tags": ["escalation-triggers", "three-real-three-fake"]
+  },
+  {
+    "id": "q-d5-dp-001",
+    "domain": "context-reliability",
+    "scenario": "developer-productivity",
+    "taskStatement": "5.2",
+    "difficulty": "easy",
+    "question": "A developer leaves a long Claude Code session overnight mid-refactor. By morning, a teammate has merged changes touching auth.ts and session.ts. The developer wants to continue without losing yesterday's analysis. What is the right way to resume?",
+    "options": [
+      {"id": "A", "text": "Start a completely fresh session and have the agent re-explore the codebase from scratch to guarantee a current view."},
+      {"id": "B", "text": "Resume the session and explicitly tell the agent which files changed (auth.ts, session.ts) so it re-analyzes only those."},
+      {"id": "C", "text": "Resume the session as-is; the agent will notice discrepancies the next time it touches the affected files."},
+      {"id": "D", "text": "Resume and ask the agent to diff every file it previously read against the current working tree before proceeding."}
+    ],
+    "correctAnswer": "B",
+    "explanation": "The resumption pattern is targeted re-analysis: keep yesterday's accumulated understanding and point the agent at exactly the files that changed. A fresh session (A) throws away hours of valid analysis to refresh two files. Resuming silently (C) leaves the agent operating on stale views of auth.ts and session.ts, producing edits against code that no longer exists. Diffing everything (D) is re-reading the codebase by another name — wasteful when the changed set is known.",
+    "tags": ["targeted-reanalysis", "resumption"]
+  },
+  {
+    "id": "q-d5-dp-002",
+    "domain": "context-reliability",
+    "scenario": "developer-productivity",
+    "taskStatement": "5.2",
+    "difficulty": "easy",
+    "question": "An engineer uses Claude Code for a deep performance investigation expected to take over an hour: profiling, hypothesis testing, ruling out subsystems. Past long sessions degraded — the agent forgot which hypotheses were already eliminated. Which practice prevents this?",
+    "options": [
+      {"id": "A", "text": "Break the investigation into many 10-minute sessions so no single context grows large."},
+      {"id": "B", "text": "Periodically ask the agent to restate everything it has learned so the recap stays recent in context."},
+      {"id": "C", "text": "Have the agent maintain a scratchpad.md recording findings and eliminated hypotheses, and consult it rather than relying on raw history."},
+      {"id": "D", "text": "Pin every profiling output verbatim into the context so no evidence is ever lost."}
+    ],
+    "correctAnswer": "C",
+    "explanation": "For 30+ minute explorations the prescribed pattern is a scratchpad.md: a compact, durable record of findings and decisions the agent references instead of raw history, so eliminated hypotheses stay eliminated. Fragmenting into 10-minute sessions (A) loses investigative continuity. Periodic recaps (B) bloat context and degrade through repeated paraphrasing. Pinning all profiler output (D) maximizes exactly the token load that causes the degradation.",
+    "tags": ["scratchpad", "compression"]
+  },
+  {
+    "id": "q-d5-dp-003",
+    "domain": "context-reliability",
+    "scenario": "developer-productivity",
+    "taskStatement": "5.3",
+    "difficulty": "medium",
+    "question": "Asked to fix a flaky checkout test, a junior engineer's agent reads 15 files end-to-end in sequence, fills 80% of its window with unrelated code, then proposes a superficial fix. A senior architect reviews the workflow. What correction should they make?",
+    "options": [
+      {"id": "A", "text": "Switch to a long-context model so all 15 files plus the test suite fit without pressure."},
+      {"id": "B", "text": "Have the agent read the same files but in dependency order rather than directory order."},
+      {"id": "C", "text": "Pre-summarize each of the 15 files with a cheaper model and feed the agent only the summaries."},
+      {"id": "D", "text": "Orient first via CLAUDE.md/README, trace imports from the failing test outward, and spawn targeted subtasks from what that reveals."}
+    ],
+    "correctAnswer": "D",
+    "explanation": "Broad → Pinpoint is the correct exploration shape: orientation docs, then import tracing from the failure site, then dynamically generated subtasks — most of the 15 files are never read because they are irrelevant. A bigger window (A) funds the anti-pattern instead of fixing it. Reordering reads (B) is still 15 sequential reads. Pre-summarization (C) adds a pipeline and lossy summaries of files that import tracing would have excluded entirely.",
+    "tags": ["broad-to-pinpoint", "root-not-coat"]
+  },
+  {
+    "id": "q-d5-dp-004",
+    "domain": "context-reliability",
+    "scenario": "developer-productivity",
+    "taskStatement": "5.3",
+    "difficulty": "medium",
+    "question": "After an hour of shared analysis of a legacy billing module, a tech lead wants Claude Code to prototype two migrations — one to event sourcing, one to a simpler CRUD redesign — and judge which is less risky. Both prototypes need the hour of analysis, but neither should see the other's work. What is the right mechanism?",
+    "options": [
+      {"id": "A", "text": "fork_session at the current point, producing two isolated branches that share the prior analysis but evolve independently."},
+      {"id": "B", "text": "Prototype event sourcing first, then ask the agent to 'forget' that work before starting the CRUD redesign."},
+      {"id": "C", "text": "Run both prototypes in one session under separate headings, instructing the agent to keep them mentally separate."},
+      {"id": "D", "text": "Copy the analysis summary into two fresh sessions and build one prototype in each."}
+    ],
+    "correctAnswer": "A",
+    "explanation": "fork_session branches the conversation at the decision point, so both prototypes inherit the full hour of analysis yet develop in isolation — no cross-contamination, full shared baseline. Asking the model to forget (B) is impossible; the prior work remains in context. Headings in one session (C) cannot prevent reasoning leakage between approaches. Fresh sessions from a summary (D) achieve isolation but lose the verbatim analytical depth a summary cannot carry.",
+    "tags": ["fork-session"]
+  },
+  {
+    "id": "q-d5-dp-005",
+    "domain": "context-reliability",
+    "scenario": "developer-productivity",
+    "taskStatement": "5.3",
+    "difficulty": "hard",
+    "question": "An agent reviews PRs against a 50K-token internal engineering standards document loaded each session. Reviews reliably enforce naming rules (near the top) and the security checklist (at the end), but consistently miss the concurrency rules located mid-document. The team verified the concurrency section is clearly written. What should change?",
+    "options": [
+      {"id": "A", "text": "Fine-tune the review prompt to mention concurrency explicitly so the model searches the document for that section."},
+      {"id": "B", "text": "Restructure the standards context: surface each section's key rules at the top of the prompt and use section-heading anchors for the bodies."},
+      {"id": "C", "text": "Split reviews into three passes — style, concurrency, security — each loading only its slice of the document."},
+      {"id": "D", "text": "Move the concurrency section to the end of the document, displacing the security checklist into the middle."}
+    ],
+    "correctAnswer": "B",
+    "explanation": "The symptom — strong recall at the start and end, loss in the middle — is the lost-in-the-middle signature, and the fix is structural: hoist key rules to the top and anchor the long body with section headings. A prompt nudge (A) helps one section while leaving the positional weakness for everything else mid-document. Three passes (C) triples cost for a problem placement solves. Swapping sections (D) just elects a new victim for the middle slot.",
+    "tags": ["lost-in-the-middle", "root-not-coat"]
+  },
+  {
+    "id": "q-d5-dp-006",
+    "domain": "context-reliability",
+    "scenario": "developer-productivity",
+    "taskStatement": "5.2",
+    "difficulty": "medium",
+    "question": "A test-runner MCP tool returns a giant JSON blob per run: every passing test's name, timing, coverage deltas, and environment metadata. The agent only acts on failures and their stack traces. After a few runs, the window is mostly green-test noise. What should the architect implement?",
+    "options": [
+      {"id": "A", "text": "Prompt the agent to call the tool less frequently and rely on its memory of earlier runs."},
+      {"id": "B", "text": "Ask the agent to summarize each test run into one line immediately after receiving it."},
+      {"id": "C", "text": "Trim the tool output before the model sees it — a PostToolUse hook or app-side filter passing only failures and stack traces."},
+      {"id": "D", "text": "Raise the context limit and enable auto-compaction so old runs compress automatically."}
+    ],
+    "correctAnswer": "C",
+    "explanation": "The passing-test noise should be removed at the tool boundary: a PostToolUse hook or application-side filter delivers only failures and stack traces, so the junk never costs a token. Calling the tool less (A) trades context health for stale test status. Model-side summarization (B) pays full price to read the blob before condensing it and can mangle stack traces. More window plus compaction (D) accommodates waste reactively rather than eliminating it.",
+    "tags": ["context-pruning", "post-tool-hook"]
+  },
+  {
+    "id": "q-d5-ci-001",
+    "domain": "context-reliability",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "5.2",
+    "difficulty": "medium",
+    "question": "A release agent's session is checkpointed when a deployment pauses for approval, then resumed hours later. On resume, it reports the staging environment as 'healthy' — quoting a health-check tool result captured before the pause, even though staging has since degraded. How should resumption be designed?",
+    "options": [
+      {"id": "A", "text": "Restore human/assistant turns but filter out pre-pause tool_result messages, so the agent must re-run health checks before acting."},
+      {"id": "B", "text": "Restore the full checkpoint and append a banner warning that environment data may be outdated."},
+      {"id": "C", "text": "Discard the checkpoint and restart the deployment workflow from the first step after every approval pause."},
+      {"id": "D", "text": "Have the resumed agent compare timestamps on each cached tool result and decide which ones to trust."}
+    ],
+    "correctAnswer": "A",
+    "explanation": "Dropping pre-pause tool_results while keeping the conversational turns preserves the deployment plan and decisions but removes the stale health data, forcing fresh checks before any action — the standard stale-data resumption pattern. A warning banner (B) leaves the stale 'healthy' result in context for the model to quote. Full restart (C) discards valid plan state and re-executes completed steps. Timestamp-based trust (D) delegates a safety decision to model discretion over data that should simply be absent.",
+    "tags": ["stale-tool-results", "resumption"]
+  },
+  {
+    "id": "q-d5-ci-002",
+    "domain": "context-reliability",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "5.2",
+    "difficulty": "medium",
+    "question": "In a pipeline, Claude runs headlessly to diagnose failed builds. The build-log tool returns 200KB of output — dependency resolution chatter, cache statistics, timestamps — though diagnosis needs only the error blocks and the last 50 lines. Runs often exhaust context before reaching a conclusion. What is the right fix?",
+    "options": [
+      {"id": "A", "text": "Route diagnosis to a model with a 1M-token window so complete logs always fit."},
+      {"id": "B", "text": "Prompt the model to skim the log and ignore all non-error content while reasoning."},
+      {"id": "C", "text": "Have the model first summarize the log into bullet points, then diagnose from its own summary."},
+      {"id": "D", "text": "Filter the log application-side (e.g., a PostToolUse hook) so only error blocks and the final 50 lines reach the model."}
+    ],
+    "correctAnswer": "D",
+    "explanation": "Pruning at the tool boundary means the 200KB of chatter never consumes context: an app-side filter or PostToolUse hook delivers exactly the error blocks and log tail the diagnosis needs. A million-token window (A) raises cost and latency per build while keeping the noise. 'Skim and ignore' (B) still pays for every token and dilutes attention. Self-summarization (C) requires ingesting the full log first — the very step that exhausts the window.",
+    "tags": ["context-pruning", "post-tool-hook", "root-not-coat"]
+  },
+  {
+    "id": "q-d5-ci-003",
+    "domain": "context-reliability",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "5.2",
+    "difficulty": "hard",
+    "question": "A nightly agent maintains a running architectural review of a service, resuming the same session each night to build on prior findings. Each day 5–20 files change via merged PRs; the rest of the ~2,000-file repo is untouched. Some nights it analyzes stale code; re-scanning everything would blow the window and the job's time budget. What should each night's resumption look like?",
+    "options": [
+      {"id": "A", "text": "Resume the session unchanged; instruct the agent to treat all prior file knowledge as provisional until re-verified."},
+      {"id": "B", "text": "Resume the session and inject the day's changed-file list from git so the agent performs targeted re-analysis of only those files."},
+      {"id": "C", "text": "Start fresh nightly, carrying over only a one-paragraph summary of previous findings to stay within budget."},
+      {"id": "D", "text": "Resume and have the agent re-read every file it has ever referenced in any prior finding, ensuring no stale dependency survives."}
+    ],
+    "correctAnswer": "B",
+    "explanation": "This is the targeted re-analysis pattern: resume with accumulated understanding intact and tell the agent exactly which files changed — git provides the changed set for free, so each night costs only 5–20 file reads. Option A keeps stale analysis while 'provisional' status gives the agent no way to know what to re-verify. Option C discards weeks of architectural insight nightly for a lossy paragraph. Option D balloons toward a full re-scan as findings accumulate, breaking both budgets the question fixed.",
+    "tags": ["targeted-reanalysis", "resumption", "root-not-coat"]
+  },
+  {
+    "id": "q-d5-sde-001",
+    "domain": "context-reliability",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "5.1",
+    "difficulty": "medium",
+    "question": "An invoice-processing agent works through 50-page vendor contracts in one long session, summarizing earlier pages as it goes. QA finds that by the final reconciliation step, extracted figures drift: '$12,408.55' becomes 'about $12,400' and a PO number gains a transposed digit. How do you keep extracted values exact across the session?",
+    "options": [
+      {"id": "A", "text": "Re-extract every figure from the original pages at the end of the session and discard mid-session values."},
+      {"id": "B", "text": "Add an instruction to all summaries: 'preserve all numbers exactly as written.'"},
+      {"id": "C", "text": "Store extracted IDs, amounts, and dates in a structured block kept outside the summaries and injected verbatim into every prompt."},
+      {"id": "D", "text": "Disable summarization and keep all 50 pages verbatim, accepting higher token costs for accuracy."}
+    ],
+    "correctAnswer": "C",
+    "explanation": "Progressive summarization blurs precise values, so transactional facts must live outside the summaries in a structured block injected verbatim each prompt — exact through any number of compression rounds. End-of-session re-extraction (A) re-pays the document cost and intermediate steps still used drifted values. A 'preserve numbers' instruction (B) degrades the same way over repeated paraphrasing — paraphrase is inherently lossy. Keeping 50 pages verbatim (D) abandons compression entirely and will not scale to longer contracts.",
+    "tags": ["structured-facts", "compression"]
+  },
+  {
+    "id": "q-d5-sde-002",
+    "domain": "context-reliability",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "5.2",
+    "difficulty": "easy",
+    "question": "An extraction agent enriches records by calling a company-data API that returns 40 fields per lookup — social links, employee history, funding rounds — but the extraction schema needs only 5. Token spend per document is 6x projections. What is the standard remedy?",
+    "options": [
+      {"id": "A", "text": "Filter the API response application-side so only the 5 schema-relevant fields are placed in the model's context."},
+      {"id": "B", "text": "List the 5 relevant field names in the system prompt and tell the model the other 35 are irrelevant."},
+      {"id": "C", "text": "Cache the full 40-field responses with prompt caching so repeated lookups cost less."},
+      {"id": "D", "text": "Ask the model to extract its 5 fields immediately and then mentally discard the rest of the response."}
+    ],
+    "correctAnswer": "A",
+    "explanation": "When a tool returns 40 fields and the task needs 5, trim the payload before the model sees it — an application-side filter (or PostToolUse hook) cuts token spend at the source. Naming the relevant fields in the prompt (B) still pays for all 40 every call. Prompt caching (C) discounts re-reads of waste rather than removing it, and unique per-record lookups cache poorly. 'Mentally discard' (D) is meaningless — tokens in context are paid for and keep influencing attention.",
+    "tags": ["context-pruning", "post-tool-hook"]
+  },
+  {
+    "id": "q-d5-sde-003",
+    "domain": "context-reliability",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "5.3",
+    "difficulty": "hard",
+    "question": "A pipeline extracts clause data from 80-page leases in a single long-context call. Accuracy audits show clauses from the document's first and last sections extract at 96%+, while clauses from the middle third extract at 71%, with omissions rather than wrong values. The schema and prompt are sound. What should the architect do?",
+    "options": [
+      {"id": "A", "text": "Raise max_tokens and instruct the model to enumerate every clause before extracting, guaranteeing full coverage."},
+      {"id": "B", "text": "Add a retry loop that re-runs extraction whenever the clause count is below the historical average."},
+      {"id": "C", "text": "Send the middle third at temperature 0 in a dedicated follow-up call to force deterministic coverage."},
+      {"id": "D", "text": "Counter lost-in-the-middle structurally: anchor the document with section headings and surface a key-clause index at the top, or chunk so no critical span sits mid-context."}
+    ],
+    "correctAnswer": "D",
+    "explanation": "A clean accuracy trough in the middle third is the lost-in-the-middle signature, and the remedy is positional: heading anchors, a top-of-context index of key clauses, or chunking that keeps critical spans out of the attention valley. More output tokens (A) cannot fix weak attention over middle input. Retrying (B) re-rolls the same positional bias — and 'retry format, not facts' applies. Temperature 0 (C) addresses sampling variance, not position; determinism over a weakly attended region just repeats the omissions.",
+    "tags": ["lost-in-the-middle", "root-not-coat"]
+  },
+  {
+    "id": "q-d5-sde-004",
+    "domain": "context-reliability",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "5.1",
+    "difficulty": "hard",
+    "question": "A claims-processing agent extracts data from batches of medical claims in marathon sessions. Completed claims are kept in full 'for cross-referencing,' so the window fills by claim 12 of 40. Cross-references only ever need claim IDs, totals, and dates from completed claims; the in-progress claim needs full detail. Design the session's context strategy.",
+    "options": [
+      {"id": "A", "text": "Process each claim in an isolated fresh session, exporting results to a database that the agent queries when cross-references arise."},
+      {"id": "B", "text": "Summarize completed claims into short narratives, keep the in-progress claim verbatim, and maintain a structured block of completed-claim IDs, totals, and dates injected each prompt."},
+      {"id": "C", "text": "Keep the five most recent claims verbatim on a rolling basis and drop everything older from the window."},
+      {"id": "D", "text": "Keep all claims verbatim but enable automatic compaction to compress the session whenever the window nears its limit."}
+    ],
+    "correctAnswer": "B",
+    "explanation": "Completed claims are dead — summarize them; the in-progress claim is live — keep it verbatim; and the exact cross-reference fields (IDs, totals, dates) belong in a structured facts block injected every prompt so they never blur. Isolated sessions plus a database (A) adds query infrastructure when a facts block satisfies the stated cross-reference needs in-context. A rolling window (C) silently loses cross-reference data for older claims. Auto-compaction (D) compresses indiscriminately, putting the live claim and the exact figures at equal risk.",
+    "tags": ["compression", "summarize-dead", "structured-facts"]
+  }
+]

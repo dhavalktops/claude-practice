@@ -1,0 +1,614 @@
+[
+  {
+    "id": "q-d4-cs-001",
+    "domain": "tool-mcp-design",
+    "scenario": "customer-support",
+    "taskStatement": "4.1",
+    "difficulty": "easy",
+    "question": "Your support agent exposes get_customer and get_order tools, each with one-line descriptions. Telemetry shows get_customer is invoked for order-status queries 45% of the time. The team is debating how to fix the misrouting before launch. What should you do FIRST?",
+    "options": [
+      {"id": "A", "text": "Add an intent classifier in front of the agent that pre-selects the correct tool before Claude sees the query."},
+      {"id": "B", "text": "Expand each tool description with expected inputs, concrete usage examples, edge cases, and explicit 'use get_order instead when...' guidance."},
+      {"id": "C", "text": "Merge get_customer and get_order into a single lookup tool so routing errors become impossible."},
+      {"id": "D", "text": "Fine-tune a smaller model on labeled query-to-tool pairs and use it as a router."}
+    ],
+    "correctAnswer": "B",
+    "explanation": "The description IS the router: Claude selects tools based on their descriptions, and minimal descriptions are the root cause of 45% misrouting. Expanding them with inputs, examples, edge cases, and cross-references fixes the foundation. A and D add infrastructure layers on top of a fixable root cause, violating the Golden Rule. C trades misrouting for a monolithic tool that is harder to describe and produces vaguer behavior, making accuracy worse, not better.",
+    "tags": ["tool-descriptions", "routing", "root-not-coat"]
+  },
+  {
+    "id": "q-d4-cs-002",
+    "domain": "tool-mcp-design",
+    "scenario": "customer-support",
+    "taskStatement": "4.3",
+    "difficulty": "medium",
+    "question": "Your support agent's lookup_crm_record tool calls a CRM API that occasionally times out during peak hours. Today the tool throws an unhandled exception, which aborts the whole agent loop mid-conversation. How should the tool handle a CRM timeout?",
+    "options": [
+      {"id": "A", "text": "Return an empty string so the agent can continue the conversation without the record."},
+      {"id": "B", "text": "Catch the exception and return the string 'Operation failed' in the tool result."},
+      {"id": "C", "text": "Return a tool result with isError: true, errorCategory: 'transient', isRetryable: true, and the customer ID that was attempted."},
+      {"id": "D", "text": "Retry the CRM call inside the tool indefinitely until it succeeds, so the agent never sees a failure."}
+    ],
+    "correctAnswer": "C",
+    "explanation": "Error is DATA, not a crash. A structured error result (isError, errorCategory, isRetryable, attempted input) lets the agent decide to retry, use an alternative tool, or tell the customer there is a delay. A hides the failure and invites the model to hallucinate customer data. B gives the agent nothing actionable, so it cannot choose a sensible recovery path. D blocks the loop during an outage and can hang the conversation indefinitely.",
+    "tags": ["graceful-failure", "error-as-data", "is-retryable"]
+  },
+  {
+    "id": "q-d4-cs-003",
+    "domain": "tool-mcp-design",
+    "scenario": "customer-support",
+    "taskStatement": "4.1",
+    "difficulty": "medium",
+    "question": "A support agent has check_warranty and check_return_eligibility tools. Both descriptions explain their own behavior well, yet Claude frequently calls check_warranty for return questions because the products overlap. What single change to the tool definitions most directly fixes this confusion?",
+    "options": [
+      {"id": "A", "text": "Add explicit cross-reference guidance to each description, e.g. 'For refund or return-window questions, use check_return_eligibility instead.'"},
+      {"id": "B", "text": "Lower the temperature on tool-selection turns so the model picks tools more deterministically."},
+      {"id": "C", "text": "Rename both tools to tool_1 and tool_2 and rely on the schema to disambiguate them."},
+      {"id": "D", "text": "Insert a triage subagent that decides which tool the main agent is allowed to call."}
+    ],
+    "correctAnswer": "A",
+    "explanation": "When two tools cover adjacent territory, the highest-leverage fix is 'use X instead when...' cross-references so the boundary lives in the descriptions Claude actually reads at selection time. B changes sampling but not the underlying ambiguity, so errors persist deterministically. C destroys naming clarity, which is itself a routing signal. D adds an orchestration layer to compensate for a description problem, the classic layer-over-root-cause trap.",
+    "tags": ["tool-descriptions", "routing", "root-not-coat"]
+  },
+  {
+    "id": "q-d4-cs-004",
+    "domain": "tool-mcp-design",
+    "scenario": "customer-support",
+    "taskStatement": "4.3",
+    "difficulty": "hard",
+    "question": "Your get_refund_history tool pages through a billing API. For a VIP customer it fetched 8 of 12 refund records before the API returned 503. The supervisor agent must still answer 'how many refunds in the last year?' as accurately as possible. What should the tool return?",
+    "options": [
+      {"id": "A", "text": "Nothing — throw the 503 as an exception so the orchestrator restarts the entire lookup from scratch."},
+      {"id": "B", "text": "Only a clean error object; mixing partial data with an error flag would confuse the model."},
+      {"id": "C", "text": "The 8 records with no error indication, since most of the data arrived and the agent can answer from it."},
+      {"id": "D", "text": "The 8 retrieved records plus isError: true, errorCategory: 'transient', isRetryable: true, and a note that pages 3+ were not fetched."}
+    ],
+    "correctAnswer": "D",
+    "explanation": "Graceful failure means returning partial results alongside structured error metadata so the coordinator can decide: answer with a caveat, retry the remaining pages, or escalate. A discards 8 successfully fetched records and crashes the loop. B throws away usable data the agent could reason over. C is the most dangerous option — it silently presents incomplete data as complete, so the agent confidently reports a wrong refund count to a VIP customer.",
+    "tags": ["graceful-failure", "partial-results", "error-as-data", "is-retryable"]
+  },
+  {
+    "id": "q-d4-cs-005",
+    "domain": "tool-mcp-design",
+    "scenario": "customer-support",
+    "taskStatement": "4.2",
+    "difficulty": "easy",
+    "question": "Your create_ticket tool takes a free-text priority parameter. In production, Claude passes values like 'really urgent', 'P1!!', and 'high-ish', which the ticketing API rejects. What is the best schema-level fix?",
+    "options": [
+      {"id": "A", "text": "Define priority as an enum with the exact accepted values: ['low', 'medium', 'high', 'urgent']."},
+      {"id": "B", "text": "Keep the free-text field but add a regex post-processor that maps fuzzy strings to valid priorities."},
+      {"id": "C", "text": "Remove the priority parameter and have a human triage every ticket's priority manually."},
+      {"id": "D", "text": "Add a system-prompt warning telling the model to 'always use valid priority values.'"}
+    ],
+    "correctAnswer": "A",
+    "explanation": "Enums constrain the model at the schema level, so only valid values can be generated — the root-cause fix for free-text drift. B adds a fuzzy normalization layer that will still mis-map novel strings and must be maintained forever. C abandons automation entirely for a problem the schema can solve. D relies on prompt compliance, which fails a small percentage of the time, whereas an enum in the input schema is enforced on every call.",
+    "tags": ["enum-params", "mcp-design"]
+  },
+  {
+    "id": "q-d4-cs-006",
+    "domain": "tool-mcp-design",
+    "scenario": "customer-support",
+    "taskStatement": "4.2",
+    "difficulty": "medium",
+    "question": "Your team built one manage_customer tool whose 'action' string accepts lookup, update_address, add_note, escalate, and refund. Claude regularly passes wrong parameter combinations and the description has grown to 900 words. How should you redesign this?",
+    "options": [
+      {"id": "A", "text": "Keep the single tool but split the 900-word description into sections with markdown headers for each action."},
+      {"id": "B", "text": "Split it into five granular tools (lookup_customer, update_address, add_customer_note, escalate_case, issue_refund), each with a focused description and its own strict schema."},
+      {"id": "C", "text": "Add a validation microservice that rejects bad parameter combinations and returns 'invalid input' to the agent."},
+      {"id": "D", "text": "Reduce the action list to lookup only and handle everything else through human agents."}
+    ],
+    "correctAnswer": "B",
+    "explanation": "Granular beats monolithic: five focused tools each get a tight schema (no impossible parameter combinations) and a short, precise description that routes well. A keeps one schema that must permit every action's parameters, so invalid combinations remain expressible. C bolts a rejection layer onto a schema-design flaw — the agent still wastes turns failing. D sacrifices working functionality instead of fixing the design, which is over-correction, not architecture.",
+    "tags": ["granular-tools", "monolithic-trap", "mcp-design"]
+  },
+  {
+    "id": "q-d4-cs-007",
+    "domain": "tool-mcp-design",
+    "scenario": "customer-support",
+    "taskStatement": "4.1",
+    "difficulty": "hard",
+    "question": "In a design review for a support agent with 14 tools, routing accuracy is 71%. One architect proposes a BERT-based pre-router; another proposes merging the 14 tools into 4 'super tools'; a third notes most descriptions are a single sentence. Budget allows one initiative this quarter. Which do you fund?",
+    "options": [
+      {"id": "A", "text": "The BERT pre-router — a dedicated classifier will always outperform description-based selection at this tool count."},
+      {"id": "B", "text": "The merge to 4 super tools — fewer choices mechanically raises routing accuracy."},
+      {"id": "C", "text": "Split the difference: build the classifier for the 6 most-confused tools and merge the rest."},
+      {"id": "D", "text": "Rewrite all 14 descriptions with inputs, examples, edge cases, and 'use X instead when...' boundaries, then re-measure routing accuracy."}
+    ],
+    "correctAnswer": "D",
+    "explanation": "One-sentence descriptions are the identified root cause; rich descriptions are how Claude routes, so fixing them is the foundation-level move and the cheapest to validate. A adds a model to maintain, train, and keep in sync with every tool change — a coat over the root. B hides the problem inside vaguer super tools whose parameter errors replace routing errors. C funds both layers at once while still leaving the actual defect — weak descriptions — unaddressed.",
+    "tags": ["tool-descriptions", "routing", "root-not-coat", "monolithic-trap"]
+  },
+  {
+    "id": "q-d4-cs-008",
+    "domain": "tool-mcp-design",
+    "scenario": "customer-support",
+    "taskStatement": "4.3",
+    "difficulty": "medium",
+    "question": "When your check_subscription tool fails, it returns the literal string 'Operation failed'. Logs show the agent then either retries identically five times or invents a subscription status for the customer. What is the underlying design defect?",
+    "options": [
+      {"id": "A", "text": "The model's temperature is too high, causing it to improvise instead of retrying correctly."},
+      {"id": "B", "text": "The agent lacks a system-prompt rule saying 'never guess subscription status.'"},
+      {"id": "C", "text": "The error result carries no decision-relevant data — no category, no retryability signal, no attempted input — so the agent cannot choose a rational recovery path."},
+      {"id": "D", "text": "The tool should have thrown an exception instead, halting the conversation safely."}
+    ],
+    "correctAnswer": "C",
+    "explanation": "A generic 'Operation failed' string is the classic anti-pattern: it tells the agent nothing about whether retrying helps, what was attempted, or what alternative exists, so it loops blindly or fabricates. A misdiagnoses a data-starvation problem as a sampling problem. B papers over the gap with a prompt rule while the agent still has no information to act on. D replaces uninformative failure with total failure — the conversation dies instead of recovering.",
+    "tags": ["error-as-data", "graceful-failure", "is-retryable", "root-not-coat"]
+  },
+  {
+    "id": "q-d4-cg-001",
+    "domain": "tool-mcp-design",
+    "scenario": "code-generation",
+    "taskStatement": "4.2",
+    "difficulty": "easy",
+    "question": "You shipped a custom analyze_dependencies MCP tool for your code-generation agent, but engineers report Claude keeps using built-in Grep instead, and when analyze_dependencies does run, its broad output is rarely useful. How should you respond?",
+    "options": [
+      {"id": "A", "text": "Disable Grep in the agent's permissions so Claude has no choice but to use your tool."},
+      {"id": "B", "text": "Prepend a system-prompt instruction: 'Always prefer analyze_dependencies over Grep for dependency questions.'"},
+      {"id": "C", "text": "Split it into granular tools — list_imports, resolve_transitive_deps, detect_circular_deps — each with a rich description of when it beats text search."},
+      {"id": "D", "text": "Keep the tool as-is but increase its output verbosity so it returns more data per call."}
+    ],
+    "correctAnswer": "C",
+    "explanation": "A broad analyze_dependencies tool loses to Grep because its purpose is vague at selection time and its output is unfocused. Granular tools with rich descriptions give Claude a clear reason to pick each one over generic text search. A forces adoption of a bad tool rather than fixing it. B begs in the prompt instead of fixing the selection signal, and the preference fades in long contexts. D makes the core problem — unfocused output — strictly worse.",
+    "tags": ["granular-tools", "monolithic-trap", "built-in-tools", "tool-descriptions"]
+  },
+  {
+    "id": "q-d4-cg-002",
+    "domain": "tool-mcp-design",
+    "scenario": "code-generation",
+    "taskStatement": "4.2",
+    "difficulty": "easy",
+    "question": "A teammate wants to build a custom find_files_by_pattern MCP tool for your code-generation agent so it can locate source files by name. The agent already runs in an environment with built-in Glob and Grep. What is the right architectural call?",
+    "options": [
+      {"id": "A", "text": "Don't build it — built-in Glob and Grep already cover pattern-based file discovery, and a duplicate custom tool just adds routing ambiguity."},
+      {"id": "B", "text": "Build it anyway — custom MCP tools always integrate better with agent workflows than built-ins."},
+      {"id": "C", "text": "Build it, but give it the same description as Glob so the model treats them interchangeably."},
+      {"id": "D", "text": "Build it and disable Glob, since two file-finding tools confuse the model."}
+    ],
+    "correctAnswer": "A",
+    "explanation": "Custom tools should add capability the built-ins lack; duplicating Glob/Grep yields no new power while creating two near-identical options that dilute routing accuracy. B is false as a blanket rule — built-ins are well-described, battle-tested, and already known to the model. C maximizes ambiguity by making the tools indistinguishable at selection time. D removes a proven built-in to make room for an unproven clone, paying maintenance cost for zero functional gain.",
+    "tags": ["built-in-tools", "mcp-design", "routing", "root-not-coat"]
+  },
+  {
+    "id": "q-d4-cg-003",
+    "domain": "tool-mcp-design",
+    "scenario": "code-generation",
+    "taskStatement": "4.4",
+    "difficulty": "medium",
+    "question": "Your code-generation MCP server exposes tools named process(), handle_code(), and do_task(). Despite decent descriptions, Claude's tool selection is erratic and engineers can't tell from traces which tool did what. What naming approach should you adopt?",
+    "options": [
+      {"id": "A", "text": "Prefix every tool with the server name (srv_process, srv_handle_code) so traces at least show the origin."},
+      {"id": "B", "text": "Rename each tool to a specific verb_noun form describing its single job, e.g. generate_unit_tests, refactor_function, lint_diff."},
+      {"id": "C", "text": "Keep the names but number them (process_1, process_2) and document the mapping in a wiki."},
+      {"id": "D", "text": "Collapse all three into one execute() tool with a mode parameter so there is only one name to learn."}
+    ],
+    "correctAnswer": "B",
+    "explanation": "Tool names are part of the routing signal: a specific verb_noun name tells Claude — and humans reading traces — exactly what the tool does before the description is even parsed. A fixes trace attribution but leaves the semantic vagueness that causes erratic selection. C makes names even less meaningful and hides the mapping outside the model's context. D swaps a naming problem for a monolithic tool with a mode switch, the opposite of granular design.",
+    "tags": ["mcp-design", "tool-descriptions", "routing", "granular-tools"]
+  },
+  {
+    "id": "q-d4-cg-004",
+    "domain": "tool-mcp-design",
+    "scenario": "code-generation",
+    "taskStatement": "4.3",
+    "difficulty": "hard",
+    "question": "Your agent's compile_project tool runs the build after each generated change. When compilation fails due to a syntax error in the agent's own code, the tool currently throws, ending the session. You want the agent to fix its own mistakes. What should the tool return on a failed build?",
+    "options": [
+      {"id": "A", "text": "An empty string, signalling failure implicitly so the agent tries a different approach."},
+      {"id": "B", "text": "isError: true with errorCategory: 'transient' and isRetryable: true, prompting the agent to immediately re-run the identical compile."},
+      {"id": "C", "text": "A boolean success: false field only, keeping the result minimal to save tokens."},
+      {"id": "D", "text": "isError: true, errorCategory: 'build_failure', isRetryable: false (unchanged code won't compile twice), plus the compiler's file/line diagnostics as data."}
+    ],
+    "correctAnswer": "D",
+    "explanation": "The compiler diagnostics are exactly the data the agent needs to repair its code, and isRetryable: false correctly signals that re-running without changes is pointless — the fix is an edit, not a retry. A gives no signal at all and invites the model to assume success. B mislabels a deterministic failure as transient, sending the agent into identical-retry loops. C says 'it failed' without why or where, leaving the agent to guess at the defect.",
+    "tags": ["error-as-data", "is-retryable", "graceful-failure"]
+  },
+  {
+    "id": "q-d4-cg-005",
+    "domain": "tool-mcp-design",
+    "scenario": "code-generation",
+    "taskStatement": "4.1",
+    "difficulty": "medium",
+    "question": "Your code-generation pipeline exposes lint_code and format_code tools. Claude calls format_code when users ask to 'clean up' code with actual rule violations, missing the lint step. Both descriptions are currently one sentence. The team proposes a keyword router mapping 'clean' to lint. What do you recommend?",
+    "options": [
+      {"id": "A", "text": "Expand both descriptions to distinguish concerns — lint_code finds and fixes rule violations; format_code only rearranges whitespace/style — with 'use lint_code instead when correctness rules may be violated.'"},
+      {"id": "B", "text": "Implement the keyword router; deterministic string matching is more reliable than model judgment."},
+      {"id": "C", "text": "Merge both into clean_code so the distinction no longer matters."},
+      {"id": "D", "text": "Have the agent always call both tools on every request to guarantee coverage."}
+    ],
+    "correctAnswer": "A",
+    "explanation": "Misrouting between overlapping tools with one-line descriptions is a description problem; spelling out each tool's concern plus an explicit boundary fixes selection at the root. B breaks on phrasing the keyword list never anticipated and adds a component to maintain. C hides the lint-vs-format distinction inside one tool, so the wrong behavior just moves into parameter choice. D wastes tokens and latency on every call to dodge a fixable routing defect.",
+    "tags": ["tool-descriptions", "routing", "root-not-coat"]
+  },
+  {
+    "id": "q-d4-cg-006",
+    "domain": "tool-mcp-design",
+    "scenario": "code-generation",
+    "taskStatement": "4.2",
+    "difficulty": "medium",
+    "question": "Your generate_boilerplate tool takes a free-text 'language' parameter. The downstream template engine supports exactly six languages, but Claude sometimes passes 'js', 'Javascript (Node)', or 'golang', causing template-lookup misses. What is the most robust fix?",
+    "options": [
+      {"id": "A", "text": "Add a normalization dictionary in the tool that maps common aliases to canonical names."},
+      {"id": "B", "text": "Document the six canonical names in the tool description and trust the model to comply."},
+      {"id": "C", "text": "Constrain the parameter with an enum of the six supported values so the schema makes invalid languages unrepresentable."},
+      {"id": "D", "text": "Return 'Operation failed' on unknown languages so the agent learns to retry with a different string."}
+    ],
+    "correctAnswer": "C",
+    "explanation": "When a parameter has a small closed set of valid values, an enum is the schema-level constraint that eliminates the failure class entirely — invalid values can no longer be generated. A is a normalization layer that will always lag behind new alias spellings. B improves the odds but description compliance is probabilistic, while an enum is enforced. D combines the worst patterns: a generic, data-free error plus trial-and-error retries for a problem the schema should prevent.",
+    "tags": ["enum-params", "mcp-design", "root-not-coat"]
+  },
+  {
+    "id": "q-d4-mar-001",
+    "domain": "tool-mcp-design",
+    "scenario": "multi-agent-research",
+    "taskStatement": "4.3",
+    "difficulty": "easy",
+    "question": "In your multi-agent research system, subagents call a search_papers tool. When the upstream index is briefly unavailable, the tool currently raises an exception that kills the subagent, and the coordinator never learns why a research thread went silent. What is the correct failure design?",
+    "options": [
+      {"id": "A", "text": "Have the subagent catch the exception and silently return 'no relevant papers found' to the coordinator."},
+      {"id": "B", "text": "Return a tool result with isError: true, errorCategory: 'transient', isRetryable: true, and the query that was attempted, so the coordinator can reschedule or reassign."},
+      {"id": "C", "text": "Wrap every tool call in a try/except that restarts the entire research run from the beginning."},
+      {"id": "D", "text": "Log the exception server-side and return an empty string to keep the agent loop moving."}
+    ],
+    "correctAnswer": "B",
+    "explanation": "Errors are data for the coordinator: a structured result with category, retryability, and the attempted query lets it retry later, route the query to another source, or flag the gap in the final report. A is worse than a crash — it injects a false negative into the research findings. C throws away all completed work for one transient blip. D keeps the loop alive but starves the coordinator of the signal it needs, so silent gaps persist.",
+    "tags": ["error-as-data", "is-retryable", "graceful-failure"]
+  },
+  {
+    "id": "q-d4-mar-002",
+    "domain": "tool-mcp-design",
+    "scenario": "multi-agent-research",
+    "taskStatement": "4.1",
+    "difficulty": "medium",
+    "question": "Research subagents have web_search and internal_kb_search tools. Audits show subagents query the public web for proprietary product questions that only the internal KB can answer, leaking time and producing wrong citations. Both tools carry terse, near-identical descriptions. What is the FIRST corrective action?",
+    "options": [
+      {"id": "A", "text": "Add a coordinator-level rule that inspects each subagent's queries and re-issues misdirected ones to the right tool."},
+      {"id": "B", "text": "Remove web_search from subagents entirely; the internal KB should be sufficient for research."},
+      {"id": "C", "text": "Train a query classifier on historical traffic to pre-route between the two search backends."},
+      {"id": "D", "text": "Differentiate the descriptions: state each tool's corpus, give example queries for each, and add 'use internal_kb_search instead for proprietary product or roadmap topics.'"}
+    ],
+    "correctAnswer": "D",
+    "explanation": "Near-identical terse descriptions give the model no basis to distinguish corpora, so the description rewrite — corpus scope, examples, and an explicit boundary — is the root-cause fix. A adds a supervisory correction layer that pays double latency for every misroute it catches. B amputates legitimately needed public-web capability. C builds and maintains a classifier to compensate for routing information the descriptions should have carried in the first place.",
+    "tags": ["tool-descriptions", "routing", "root-not-coat"]
+  },
+  {
+    "id": "q-d4-mar-003",
+    "domain": "tool-mcp-design",
+    "scenario": "multi-agent-research",
+    "taskStatement": "4.4",
+    "difficulty": "medium",
+    "question": "You are designing an MCP server that gives research subagents access to an academic corpus. One proposal is a single research_corpus(action, params) tool handling search, fetch-by-DOI, citation-graph walks, and metadata lookups. The other is four separate tools. Which design do you choose and why?",
+    "options": [
+      {"id": "A", "text": "Four granular tools (search_corpus, fetch_paper_by_doi, get_citation_graph, get_paper_metadata), each with a focused schema and description, because selection accuracy and parameter validity both improve."},
+      {"id": "B", "text": "The single action-based tool, because fewer tools means a smaller tool list and therefore better routing."},
+      {"id": "C", "text": "The single tool, but with a 1,500-word description documenting every action's parameters and edge cases."},
+      {"id": "D", "text": "Four tools, but share one permissive schema across them all to reduce server maintenance."}
+    ],
+    "correctAnswer": "A",
+    "explanation": "Granular tools let each operation carry a precise schema (a DOI fetch can require a DOI; a search can require a query) and a short description that routes cleanly. B confuses list size with clarity — one vague tool routes worse than four sharp ones because errors move into the action/params fields. C concedes the design is too broad and tries to patch it with prose the model must wade through. D keeps granular names but reintroduces invalid parameter combinations via the shared loose schema.",
+    "tags": ["mcp-design", "granular-tools", "monolithic-trap"]
+  },
+  {
+    "id": "q-d4-mar-004",
+    "domain": "tool-mcp-design",
+    "scenario": "multi-agent-research",
+    "taskStatement": "4.3",
+    "difficulty": "hard",
+    "question": "A subagent's fetch_citations tool was retrieving 40 sources for a literature review when the provider rate-limited it after 28. The coordinator aggregates subagent outputs into a final report tonight. How should the tool respond to maximize the quality of that report?",
+    "options": [
+      {"id": "A", "text": "Discard the 28 fetched sources and return isError: true so the coordinator gets an unambiguous all-or-nothing signal."},
+      {"id": "B", "text": "Return the 28 sources as a normal success; 70% coverage is statistically sufficient for a literature review."},
+      {"id": "C", "text": "Return the 28 sources plus isError: true, errorCategory: 'transient', isRetryable: true, and the 12 unfetched identifiers, letting the coordinator retry the remainder or annotate the gap."},
+      {"id": "D", "text": "Block inside the tool, sleeping until the rate-limit window resets, then return the full 40 sources."}
+    ],
+    "correctAnswer": "C",
+    "explanation": "Partial results plus structured error metadata gives the coordinator full optionality: schedule a retry for the 12 missing IDs before tonight, proceed with an explicit coverage caveat, or rebalance work to another subagent. A burns 28 completed fetches to deliver less information. B silently misrepresents incomplete coverage as complete — the report's citations would claim a thoroughness they lack. D stalls the whole pipeline on one provider's window and risks blowing the deadline anyway.",
+    "tags": ["partial-results", "error-as-data", "is-retryable", "graceful-failure"]
+  },
+  {
+    "id": "q-d4-mar-005",
+    "domain": "tool-mcp-design",
+    "scenario": "multi-agent-research",
+    "taskStatement": "4.1",
+    "difficulty": "medium",
+    "question": "Your research coordinator delegates to subagents that pick among nine retrieval tools. Routing accuracy is poor, and a staff engineer proposes adding a dedicated 'tool-selection agent' that every subagent must consult before calling anything. Reviewing the server, you notice most tool descriptions are auto-generated one-liners. What should you do?",
+    "options": [
+      {"id": "A", "text": "Approve the tool-selection agent; centralized routing is the standard pattern for nine or more tools."},
+      {"id": "B", "text": "Reject it and instead invest in rewriting the nine descriptions with purpose, inputs, examples, edge cases, and cross-tool boundaries, then re-measure."},
+      {"id": "C", "text": "Approve it, but cache its decisions so the extra agent only adds latency on novel queries."},
+      {"id": "D", "text": "Merge the nine tools into three category tools so the selection agent has fewer options to manage."}
+    ],
+    "correctAnswer": "B",
+    "explanation": "Auto-generated one-line descriptions are the diagnosed root cause; Claude routes on descriptions, so enriching them fixes selection where it actually happens. A adds a whole agent — latency, cost, and a new failure mode — as a layer over weak metadata. C optimizes the unnecessary layer rather than questioning it. D piles the monolithic-tool trap on top of the routing layer, making each tool vaguer while still leaving the descriptions thin.",
+    "tags": ["tool-descriptions", "routing", "root-not-coat", "monolithic-trap"]
+  },
+  {
+    "id": "q-d4-mar-006",
+    "domain": "tool-mcp-design",
+    "scenario": "multi-agent-research",
+    "taskStatement": "4.3",
+    "difficulty": "hard",
+    "question": "Your research platform's tools return isError plus a free-text message. The coordinator treats every error identically: retry three times, then drop the subtask. Quota-exhausted errors waste retries, while momentary network blips get dropped after three rapid attempts. What design change fixes this?",
+    "options": [
+      {"id": "A", "text": "Raise the retry limit to ten so transient errors eventually succeed, accepting wasted calls on permanent ones."},
+      {"id": "B", "text": "Have the coordinator parse the free-text error messages with regexes to guess whether retrying is worthwhile."},
+      {"id": "C", "text": "Drop subtasks on first error; retrying is inherently unreliable in distributed systems."},
+      {"id": "D", "text": "Make tools return structured errorCategory (e.g. 'transient', 'quota', 'not_found') and isRetryable fields, so the coordinator applies category-appropriate policies like backoff, defer, or skip."}
+    ],
+    "correctAnswer": "D",
+    "explanation": "Uniform retry policy fails because the error payload lacks the discriminating data; errorCategory and isRetryable let the coordinator back off on transients, defer quota errors until reset, and skip not_found immediately. A scales up a blind policy, multiplying waste on non-retryable errors. B reverse-engineers structure from prose — brittle against any message wording change. C abandons recovery for the transient errors that a single delayed retry would resolve.",
+    "tags": ["error-as-data", "is-retryable", "graceful-failure", "mcp-design"]
+  },
+  {
+    "id": "q-d4-dp-001",
+    "domain": "tool-mcp-design",
+    "scenario": "developer-productivity",
+    "taskStatement": "4.2",
+    "difficulty": "easy",
+    "question": "A platform team spent two sprints on a custom code_search MCP tool for the internal developer assistant. Adoption telemetry shows Claude uses built-in Grep for 92% of searches and results are fine. The team wants to force adoption of their tool. What do you advise?",
+    "options": [
+      {"id": "A", "text": "Force it: add a PreToolUse hook that blocks Grep so all searches flow through code_search."},
+      {"id": "B", "text": "Rewrite the system prompt to insist that code_search is the 'official' search tool."},
+      {"id": "C", "text": "Retire or refocus the custom tool — when a built-in already wins on quality, a duplicate custom tool adds routing noise and maintenance cost for no benefit."},
+      {"id": "D", "text": "Fine-tune the model so it prefers code_search over Grep."}
+    ],
+    "correctAnswer": "C",
+    "explanation": "Custom tools must justify themselves by doing something built-ins cannot; here Grep already delivers good results, so the custom tool is duplicate surface area that dilutes routing and consumes maintenance budget. A and B force usage of an unneeded tool — hooks and prompts are for policy, not for rescuing sunk costs. D is wildly disproportionate: retraining a model to prefer a redundant tool inverts the entire cost-benefit analysis.",
+    "tags": ["built-in-tools", "mcp-design", "root-not-coat"]
+  },
+  {
+    "id": "q-d4-dp-002",
+    "domain": "tool-mcp-design",
+    "scenario": "developer-productivity",
+    "taskStatement": "4.1",
+    "difficulty": "medium",
+    "question": "Your developer assistant's run_migration tool description reads, in full: 'Runs a migration.' Engineers report Claude calls it without the required dry_run flag, against the wrong database alias, and for schema questions that need no migration at all. Which rewrite addresses all three failure modes?",
+    "options": [
+      {"id": "A", "text": "A description covering purpose, each input (including dry_run semantics and valid database aliases), a worked example call, edge cases, and 'use describe_schema instead when the user only asks about structure.'"},
+      {"id": "B", "text": "Keep the description short but mark every parameter as required so the model must always supply them."},
+      {"id": "C", "text": "Add a confirmation subagent that reviews each run_migration call before execution."},
+      {"id": "D", "text": "Rename the tool to run_migration_carefully to signal that callers should be cautious."}
+    ],
+    "correctAnswer": "A",
+    "explanation": "All three failures trace to a description that explains nothing: rich descriptions covering inputs, examples, edge cases, and a cross-reference to describe_schema fix wrong parameters, wrong targets, and wrong-tool routing in one stroke. B forces parameters to be present but not correct — the model will still guess aliases. C inserts a review layer over an information vacuum; the reviewer has no better data than the caller. D is naming theater that conveys zero operational detail.",
+    "tags": ["tool-descriptions", "routing", "root-not-coat"]
+  },
+  {
+    "id": "q-d4-dp-003",
+    "domain": "tool-mcp-design",
+    "scenario": "developer-productivity",
+    "taskStatement": "4.2",
+    "difficulty": "medium",
+    "question": "Your internal assistant exposes a repo_assistant tool that 'does everything': searches code, summarizes PRs, checks CI status, and opens issues, switched by an 'operation' field. Usage logs show frequent wrong-operation calls and arguments meant for one operation passed to another. What is the architectural fix?",
+    "options": [
+      {"id": "A", "text": "Add stricter free-text validation inside the tool that returns 'invalid operation' when fields don't match."},
+      {"id": "B", "text": "Write a longer system prompt enumerating which operation matches which user intent."},
+      {"id": "C", "text": "Add a second confirmation round-trip where the model restates its intended operation before executing."},
+      {"id": "D", "text": "Decompose it into search_code, summarize_pr, get_ci_status, and create_issue, each with its own schema so cross-operation argument leakage becomes impossible."}
+    ],
+    "correctAnswer": "D",
+    "explanation": "The monolithic tool forces one loose schema to admit every operation's arguments, which is exactly why arguments leak across operations; four granular tools make each call's schema strict and its purpose obvious. A detects bad calls after generation instead of preventing them, costing a failed turn each time. B moves routing knowledge into the prompt where it competes with everything else in context. C doubles latency on every call to mitigate a defect the schema split removes outright.",
+    "tags": ["granular-tools", "monolithic-trap", "mcp-design"]
+  },
+  {
+    "id": "q-d4-dp-004",
+    "domain": "tool-mcp-design",
+    "scenario": "developer-productivity",
+    "taskStatement": "4.3",
+    "difficulty": "hard",
+    "question": "Your assistant's get_service_owner tool returns an empty string whenever the ownership database has no entry. Postmortems show the assistant then confidently names plausible-but-wrong owners, and engineers have paged the wrong on-call twice. What is the root cause and fix?",
+    "options": [
+      {"id": "A", "text": "The model is hallucinating; add a system-prompt rule forbidding it from guessing owners and re-test."},
+      {"id": "B", "text": "Empty-string returns are indistinguishable from 'tool gave me nothing, fill the gap' — return structured data instead: isError or found: false, the service name queried, and a suggested fallback like query_oncall_schedule."},
+      {"id": "C", "text": "Throw an exception on missing entries so the session ends before a wrong owner can be named."},
+      {"id": "D", "text": "Cache known-good owner lookups and serve only cached answers, refusing queries for services not yet cached."}
+    ],
+    "correctAnswer": "B",
+    "explanation": "An empty string is a vacuum the model fills with plausible inventions; an explicit structured result — what was queried, that nothing was found, and a concrete fallback tool — converts the gap into actionable data. A treats the symptom: prompt rules reduce but don't eliminate guessing when the tool output itself is ambiguous. C makes every missing record fatal, destroying the session over a lookup miss. D narrows the tool to previously seen services, breaking the primary use case of looking up unknowns.",
+    "tags": ["error-as-data", "graceful-failure", "root-not-coat"]
+  },
+  {
+    "id": "q-d4-dp-005",
+    "domain": "tool-mcp-design",
+    "scenario": "developer-productivity",
+    "taskStatement": "4.4",
+    "difficulty": "easy",
+    "question": "Your developer-productivity MCP server exposes fetch(), get_data(), and load_info() — three tools that respectively read wiki pages, query the metrics API, and pull runbook documents. New team members and Claude alike routinely call the wrong one. What is the first thing to fix?",
+    "options": [
+      {"id": "A", "text": "Publish an internal wiki page mapping each tool name to its actual backend."},
+      {"id": "B", "text": "Add a fourth dispatcher tool that takes a free-text request and forwards to the right one of the three."},
+      {"id": "C", "text": "Combine all three into a universal read_resource(url) tool so naming no longer matters."},
+      {"id": "D", "text": "Rename them to reflect their actual function — get_wiki_page, query_metrics, get_runbook — and align each description with its corpus."}
+    ],
+    "correctAnswer": "D",
+    "explanation": "Names like fetch/get_data/load_info carry zero routing information; renaming to function-specific verb_noun names plus matching descriptions fixes selection for both the model and humans. A documents the confusion somewhere the model never sees during tool selection. B adds a dispatch layer — and that dispatcher would itself need the clear semantics the names lack. C creates a monolith whose url parameter now smuggles the same routing problem into argument space.",
+    "tags": ["mcp-design", "tool-descriptions", "routing"]
+  },
+  {
+    "id": "q-d4-dp-006",
+    "domain": "tool-mcp-design",
+    "scenario": "developer-productivity",
+    "taskStatement": "4.1",
+    "difficulty": "medium",
+    "question": "Leadership is frustrated that the internal assistant 'picks the wrong tool too often' across its 11-tool MCP server and has approved budget to fine-tune a custom routing model. As the architect, you audit the server and find most descriptions were copy-pasted stubs. What is your recommendation?",
+    "options": [
+      {"id": "A", "text": "Pause the fine-tuning project; rewrite the 11 stub descriptions with purpose, inputs, examples, and inter-tool boundaries, and re-baseline routing accuracy before spending on models."},
+      {"id": "B", "text": "Proceed with fine-tuning — leadership has approved it, and a trained router will subsume any description improvements."},
+      {"id": "C", "text": "Do both simultaneously so the gains stack."},
+      {"id": "D", "text": "Skip both and reduce the server to its 3 most-used tools, removing the routing problem by removing options."}
+    ],
+    "correctAnswer": "A",
+    "explanation": "Stub descriptions are the root cause: Claude routes on descriptions, and fixing them is cheap, fast to validate, and requires no new infrastructure. B spends serious budget building a layer that masks — and must forever compensate for — broken metadata. C makes it impossible to attribute improvement and commits to maintaining the expensive layer even if descriptions alone would have sufficed. D deletes capability teams rely on rather than fixing an information defect.",
+    "tags": ["tool-descriptions", "routing", "root-not-coat"]
+  },
+  {
+    "id": "q-d4-dp-007",
+    "domain": "tool-mcp-design",
+    "scenario": "developer-productivity",
+    "taskStatement": "4.2",
+    "difficulty": "hard",
+    "question": "Your assistant's analyze_codebase tool takes a free-text 'focus' parameter. Engineers want either a security review, a performance review, or a dependency audit, but Claude passes blends like 'check perf and maybe security' and the tool's behavior becomes unpredictable. The tool's logic genuinely differs per mode. How do you constrain this?",
+    "options": [
+      {"id": "A", "text": "Keep free text but lower temperature so the model produces more conventional focus strings."},
+      {"id": "B", "text": "Define analysis_type as an enum ['security', 'performance', 'dependency_audit']; for multi-focus requests the agent issues one call per value."},
+      {"id": "C", "text": "Accept an array of free-text focus strings so blended requests are at least explicit."},
+      {"id": "D", "text": "Parse the free text inside the tool with an LLM call that classifies the intended mode before executing."}
+    ],
+    "correctAnswer": "B",
+    "explanation": "When a tool has discrete behavioral modes, an enum makes each mode unambiguous and steers the agent into one well-defined call per analysis — guiding behavior through schema, not prose. A changes sampling, not the open-ended value space that causes blends. C legitimizes ambiguous blended values instead of constraining them, so the tool still guesses. D embeds a second LLM inside the tool to interpret what the schema could have constrained outright — an expensive interpretation layer over a design gap.",
+    "tags": ["enum-params", "mcp-design", "root-not-coat"]
+  },
+  {
+    "id": "q-d4-ci-001",
+    "domain": "tool-mcp-design",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "4.3",
+    "difficulty": "easy",
+    "question": "Your CI pipeline runs a headless Claude agent that uses a deploy_to_staging tool. When the staging cluster is briefly unreachable, the tool raises an exception, the agent process dies, and the whole pipeline run is marked failed even though a retry seconds later would succeed. What should change?",
+    "options": [
+      {"id": "A", "text": "The tool should catch the failure and return isError: true, errorCategory: 'transient', isRetryable: true, and the target environment, so the agent can back off and retry within the run."},
+      {"id": "B", "text": "Configure the CI system to auto-restart the entire pipeline up to five times on any agent crash."},
+      {"id": "C", "text": "Have the tool return an empty string on failure so the agent proceeds to the next pipeline step."},
+      {"id": "D", "text": "Wrap the agent in a script that converts exceptions into exit code 0 so the pipeline shows green."}
+    ],
+    "correctAnswer": "A",
+    "explanation": "Errors should flow back to the agent as data: a transient, retryable error result lets the agent wait and retry inside the same run instead of dying. B retries at the most expensive granularity — the whole pipeline — to compensate for a tool that crashes instead of reporting. C lets the agent advance to post-deploy steps against a deploy that never happened. D is the worst outcome: it falsifies success and ships unverified state to the next stage.",
+    "tags": ["graceful-failure", "error-as-data", "is-retryable"]
+  },
+  {
+    "id": "q-d4-ci-002",
+    "domain": "tool-mcp-design",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "4.1",
+    "difficulty": "medium",
+    "question": "Your CI agent has run_unit_tests (seconds, no external deps) and run_e2e_tests (20 minutes, spins up infrastructure). For quick pre-commit checks, Claude picks run_e2e_tests about a third of the time, burning runner budget. Both descriptions just say they 'run tests'. What is the most direct fix?",
+    "options": [
+      {"id": "A", "text": "Add a cost-aware scheduling service that intercepts tool calls and downgrades e2e requests to unit tests when budget is low."},
+      {"id": "B", "text": "Remove run_e2e_tests from the agent and run e2e only via a manually triggered job."},
+      {"id": "C", "text": "Rewrite both descriptions to state scope, runtime, infrastructure cost, and when to choose each: 'use run_unit_tests for fast pre-commit validation; reserve run_e2e_tests for release candidates.'"},
+      {"id": "D", "text": "Merge them into run_tests(depth) so the agent only has one tool to consider."}
+    ],
+    "correctAnswer": "C",
+    "explanation": "The agent cannot weigh cost and scope it was never told about; descriptions carrying runtime, cost, and explicit selection guidance fix routing where the decision is made. A builds a budget-enforcement layer that second-guesses calls instead of informing them — and will wrongly downgrade legitimate e2e runs. B removes a capability the agent validly needs for release flows. D relocates the same choice into a depth parameter that, undescribed, will be guessed just as badly.",
+    "tags": ["tool-descriptions", "routing", "root-not-coat"]
+  },
+  {
+    "id": "q-d4-ci-003",
+    "domain": "tool-mcp-design",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "4.3",
+    "difficulty": "medium",
+    "question": "Your CI agent's publish_artifact tool fails in two distinct ways: registry network blips (resolve in seconds) and 'version already exists' conflicts (never self-resolve). Today both return the same message, 'publish failed', and the agent handles both identically. How should the tool differentiate them?",
+    "options": [
+      {"id": "A", "text": "Append the raw HTTP status code to the message string so the agent can infer the difference."},
+      {"id": "B", "text": "Return errorCategory: 'transient' with isRetryable: true for network blips, and errorCategory: 'conflict' with isRetryable: false plus the colliding version for duplicates."},
+      {"id": "C", "text": "Make the tool retry network errors internally forever and raise an exception for conflicts."},
+      {"id": "D", "text": "Always return isRetryable: true and let the agent discover non-retryable failures by exhausting its retry budget."}
+    ],
+    "correctAnswer": "B",
+    "explanation": "Distinct failure modes need distinct structured signals: transient/retryable invites a backoff retry, while conflict/non-retryable with the colliding version tells the agent to bump the version or stop — the right action for each. A forces the model to reverse-engineer semantics from a status code embedded in prose. C hides one failure mode and crashes on the other, removing the agent's ability to decide either case. D knowingly mislabels permanent failures, guaranteeing wasted retries on every conflict.",
+    "tags": ["error-as-data", "is-retryable", "graceful-failure"]
+  },
+  {
+    "id": "q-d4-ci-004",
+    "domain": "tool-mcp-design",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "4.1",
+    "difficulty": "hard",
+    "question": "Your release agent misroutes between create_hotfix_branch and create_release_branch, whose descriptions are each under ten words. One engineer proposes merging them into create_branch(type); another proposes a rules engine that overrides the agent's choice based on commit message keywords. Production incidents have resulted. What do you direct?",
+    "options": [
+      {"id": "A", "text": "Adopt the rules engine — branch creation is too important to leave to model judgment."},
+      {"id": "B", "text": "Adopt the merge — one tool with a type parameter cannot be misrouted between two tools."},
+      {"id": "C", "text": "Adopt both: merge the tools and add the rules engine as a safety net."},
+      {"id": "D", "text": "First expand both descriptions — semantics, branch naming, when each applies, and 'use create_release_branch instead when...' — and re-measure; add enforcement only if a true policy boundary remains."}
+    ],
+    "correctAnswer": "D",
+    "explanation": "Sub-ten-word descriptions are the proximate root cause, and rewriting them is the cheapest fix to validate before adding machinery; genuine policy enforcement can layer on later if measurement shows a residual compliance need. A jumps to a keyword engine that will misfire on unanticipated commit messages while the descriptions stay broken. B doesn't eliminate the choice — it moves it into a type parameter the model must still infer with no better information. C compounds both layers atop an unfixed root cause.",
+    "tags": ["tool-descriptions", "routing", "root-not-coat", "monolithic-trap"]
+  },
+  {
+    "id": "q-d4-ci-005",
+    "domain": "tool-mcp-design",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "4.2",
+    "difficulty": "medium",
+    "question": "Your pipeline agent's deploy_service tool takes environment as a free string. Last week Claude passed 'production-eu' — a region that doesn't exist — and the deploy script's fallback defaulted it to prod-us, causing a misdeploy. Valid targets are exactly dev, staging, prod-us, and prod-eu. What is the correct hardening?",
+    "options": [
+      {"id": "A", "text": "Improve the deploy script's fallback to fail instead of defaulting when it sees an unknown environment."},
+      {"id": "B", "text": "Add a release-notes convention requiring engineers to spell out the target environment in every PR description."},
+      {"id": "C", "text": "Constrain environment to an enum ['dev', 'staging', 'prod-us', 'prod-eu'] in the tool schema so invalid targets cannot be generated at all."},
+      {"id": "D", "text": "Keep the free string but add 'valid values: dev, staging, prod-us, prod-eu' to the tool description."}
+    ],
+    "correctAnswer": "C",
+    "explanation": "A closed set of deploy targets is the textbook enum case: the schema makes invalid environments unrepresentable, eliminating the failure class before any script runs. A is worth doing defensively but treats the symptom — the bad value still gets generated and the deploy still fails. B pushes the burden onto human process for a machine-enforceable constraint. D is guidance, not enforcement; description compliance is probabilistic, and a misdeploy is exactly the failure you cannot leave to probability.",
+    "tags": ["enum-params", "mcp-design", "root-not-coat"]
+  },
+  {
+    "id": "q-d4-sde-001",
+    "domain": "tool-mcp-design",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "4.3",
+    "difficulty": "easy",
+    "question": "Your invoice-extraction agent calls a parse_pdf tool. On corrupted files the tool returns an empty string, and the agent has been observed emitting fully populated — entirely fabricated — invoice JSON downstream. What should parse_pdf return for a corrupted file?",
+    "options": [
+      {"id": "A", "text": "An exception, so corrupted files crash the extraction worker and get noticed."},
+      {"id": "B", "text": "A structured result: isError: true, errorCategory: 'corrupt_input', isRetryable: false, and the filename attempted, so the agent routes the file to a quarantine queue instead of guessing."},
+      {"id": "C", "text": "A JSON object with every invoice field set to 'N/A' so downstream schemas still validate."},
+      {"id": "D", "text": "The raw undecodable bytes, letting the model attempt its own recovery."}
+    ],
+    "correctAnswer": "B",
+    "explanation": "An empty string is an information vacuum the model fills with hallucinated invoices; a structured non-retryable error with the filename gives the agent an honest, actionable signal to quarantine the file. A makes every bad PDF fatal to the worker instead of one skippable item in a batch. C injects fake-but-valid records into downstream systems — schema-valid lies. D dumps garbage bytes into context, wasting tokens and inviting exactly the fabrication you are trying to stop.",
+    "tags": ["graceful-failure", "error-as-data", "is-retryable"]
+  },
+  {
+    "id": "q-d4-sde-002",
+    "domain": "tool-mcp-design",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "4.2",
+    "difficulty": "medium",
+    "question": "Your document pipeline uses a single extract_everything tool that pulls invoices, contracts, and shipping manifests via a doc_type string plus 30 optional fields, most irrelevant for any given type. Accuracy is mediocre and the model often populates contract fields on invoices. What is the strongest redesign?",
+    "options": [
+      {"id": "A", "text": "Mark all 30 fields as required so the model must consider each one explicitly per document."},
+      {"id": "B", "text": "Keep the tool but add few-shot examples of correct extractions for each doc_type to its description."},
+      {"id": "C", "text": "Run extract_everything twice per document and keep fields where both passes agree."},
+      {"id": "D", "text": "Split into extract_invoice, extract_contract, and extract_manifest, each with a schema containing only its document type's fields."}
+    ],
+    "correctAnswer": "D",
+    "explanation": "Per-type tools make cross-type field leakage structurally impossible — an invoice extraction simply has no contract fields to populate — and each schema can mark true requirements correctly. A is actively harmful: requiring fields absent from the source pushes the model to invent values. B can lift accuracy at the margins but the permissive 30-field schema still allows every leakage error. C doubles cost to vote away errors that the granular schema split prevents outright.",
+    "tags": ["granular-tools", "monolithic-trap", "mcp-design"]
+  },
+  {
+    "id": "q-d4-sde-003",
+    "domain": "tool-mcp-design",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "4.1",
+    "difficulty": "medium",
+    "question": "Your extraction agent chooses between ocr_scan_document (for scanned images) and parse_digital_pdf (for born-digital PDFs with text layers). It routinely runs OCR on digital PDFs — slower and less accurate. Both descriptions say only 'extracts text from a document.' What do you change first?",
+    "options": [
+      {"id": "A", "text": "Differentiate the descriptions — state each tool's input type, speed, accuracy trade-offs, and add 'use parse_digital_pdf instead when the PDF has a selectable text layer.'"},
+      {"id": "B", "text": "Build a file-type sniffing service that inspects each upload and injects the correct tool name into the prompt."},
+      {"id": "C", "text": "Always run both tools and keep whichever output is longer."},
+      {"id": "D", "text": "Drop parse_digital_pdf — OCR works on everything, so one universal tool simplifies routing."}
+    ],
+    "correctAnswer": "A",
+    "explanation": "Identical one-line descriptions give the model literally no basis to distinguish the tools, so the misrouting is fully explained — and fixed — by descriptions stating input types, trade-offs, and an explicit boundary. B adds a pre-processing service to compensate for missing metadata the descriptions should carry; it can come later if truly needed. C doubles cost and uses output length as a nonsense quality proxy. D standardizes on the slower, less accurate path for the majority of documents.",
+    "tags": ["tool-descriptions", "routing", "root-not-coat", "built-in-tools"]
+  },
+  {
+    "id": "q-d4-sde-004",
+    "domain": "tool-mcp-design",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "4.3",
+    "difficulty": "hard",
+    "question": "Your MCP server's extract_table_batch tool processes 500-page filings, returning row data per page. On a key filing, pages 1-430 extracted cleanly, then the layout engine crashed on a malformed page 431. The nightly aggregation job needs whatever data exists. How should the tool's result be designed?",
+    "options": [
+      {"id": "A", "text": "Return a single isError: true result with the crash stack trace; the agent can re-submit the whole filing tomorrow."},
+      {"id": "B", "text": "Return the 430 pages of rows as a plain success — 86% completion is above any reasonable threshold for aggregation."},
+      {"id": "C", "text": "Return the 430 pages of extracted rows plus isError: true, errorCategory: 'malformed_input', isRetryable: false for page 431, and the unprocessed page range, so the agent aggregates what exists and flags the gap."},
+      {"id": "D", "text": "Buffer everything internally and return data only when all 500 pages succeed, guaranteeing the agent never sees inconsistent results."}
+    ],
+    "correctAnswer": "C",
+    "explanation": "Partial results with structured error metadata serve both needs: the nightly job aggregates 430 good pages tonight while the non-retryable category and page range tell the agent to flag 431-500 for human review rather than blind resubmission. A withholds 430 pages of good data and invites a futile identical re-run against the same malformed page. B silently passes off an incomplete filing as complete — a data-integrity failure in a financial pipeline. D makes one bad page veto all 500, an all-or-nothing design that maximizes data loss.",
+    "tags": ["partial-results", "error-as-data", "is-retryable", "graceful-failure", "mcp-design"]
+  }
+]

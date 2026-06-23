@@ -1,0 +1,49 @@
+{
+  "name": "cca-f-practice",
+  "version": "1.0.0",
+  "description": "An unlimited, frontend-only practice-test app for the Claude Certified Architect – Foundations (CCA-F) exam. Built with Nuxt 4, Pinia, and Tailwind CSS.",
+  "private": false,
+  "type": "module",
+  "license": "MIT",
+  "author": "Dhaval K <dhavalkanjariya@topsinfosolutions.com>",
+  "keywords": [
+    "cca-f",
+    "claude",
+    "certification",
+    "practice-exam",
+    "quiz",
+    "nuxt",
+    "nuxt4",
+    "pinia",
+    "tailwindcss"
+  ],
+  "homepage": "https://github.com/dhavalkanjariya/cca-f-practice#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dhavalkanjariya/cca-f-practice.git"
+  },
+  "bugs": {
+    "url": "https://github.com/dhavalkanjariya/cca-f-practice/issues"
+  },
+  "scripts": {
+    "dev": "nuxt dev",
+    "build": "nuxt build",
+    "generate": "nuxt generate",
+    "preview": "nuxt preview",
+    "postinstall": "nuxt prepare"
+  },
+  "devDependencies": {
+    "@iconify-json/lucide": "^1.2.111",
+    "@nuxt/icon": "^2.2.3",
+    "@nuxtjs/tailwindcss": "^6.14.0",
+    "nuxt": "^4.4.8",
+    "vue": "^3.5.13",
+    "vue-router": "^4.5.0"
+  },
+  "dependencies": {
+    "@pinia/nuxt": "^0.11.3",
+    "marked": "^15.0.12",
+    "pinia": "^3.0.4",
+    "pinia-plugin-persistedstate": "^4.7.1"
+  }
+}

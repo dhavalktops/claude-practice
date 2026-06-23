@@ -1,0 +1,2442 @@
+[
+  {
+    "id": "q2-d1-cs-001",
+    "domain": "agent-architecture",
+    "scenario": "customer-support",
+    "taskStatement": "1.4",
+    "difficulty": "medium",
+    "question": "For a telecom billing assistant, roughly 9% of sessions show the agent bypassing authenticate_account and going straight to issue_credit using only the phone number the caller mentions. This sometimes credits the wrong account. Which intervention would most reliably eliminate the problem?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Enforce a code-level guard that prevents issue_credit and adjust_plan from running until authenticate_account has produced a confirmed account token."
+      },
+      {
+        "id": "B",
+        "text": "Strengthen the system prompt so it clearly instructs the model that account authentication must precede any billing change."
+      },
+      {
+        "id": "C",
+        "text": "Supply several demonstration turns where the agent authenticates first, even when the caller already provided account details."
+      },
+      {
+        "id": "D",
+        "text": "Build a request classifier that inspects each query and exposes only the tools relevant to that category of request."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "Critical sequencing tied to business logic (confirm identity before moving money) needs deterministic enforcement that prompting alone can't guarantee. Options B and C depend on the model choosing to comply, which is unreliable when mistakes cost real money. D changes which tools are available, not the order they run in, so it misses the actual failure.",
+    "tags": [
+      "compliance",
+      "prerequisite-gate",
+      "exam-style",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d1-cs-002",
+    "domain": "agent-architecture",
+    "scenario": "customer-support",
+    "taskStatement": "1.1",
+    "difficulty": "easy",
+    "question": "A retail support agent calls track_shipment and the API returns a response with stop_reason of tool_use. Your orchestration code must decide what happens next. What is the correct handling?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Execute the requested tool, append the tool result to the conversation history, and call the model again to continue reasoning."
+      },
+      {
+        "id": "B",
+        "text": "Treat tool_use as a signal the model is uncertain and immediately escalate the conversation to a human agent."
+      },
+      {
+        "id": "C",
+        "text": "Stop the loop and return the model's partial text to the customer since a tool was requested."
+      },
+      {
+        "id": "D",
+        "text": "Discard the prior messages and resend only the tool call to keep the context window small."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "A tool_use stop_reason means the model wants a tool executed; you run it, append the result to history, and re-invoke so the model can reason over the new data. B misreads tool_use as uncertainty. C stops prematurely, abandoning the loop. D discards conversation history the model needs for next-iteration reasoning, breaking continuity.",
+    "tags": [
+      "agentic-loop",
+      "stop-reason",
+      "tool-result-handling"
+    ]
+  },
+  {
+    "id": "q2-d1-cs-003",
+    "domain": "agent-architecture",
+    "scenario": "customer-support",
+    "taskStatement": "1.5",
+    "difficulty": "easy",
+    "question": "Your billing agent aggregates data from three MCP tools: one returns dates as Unix epoch seconds, one as ISO 8601 strings, and one as numeric status codes. The model frequently misinterprets these inconsistent formats when summarizing account history. What is the most reliable fix?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Add instructions in the system prompt explaining each tool's date and status format so the model can convert them."
+      },
+      {
+        "id": "B",
+        "text": "Use a PostToolUse hook to normalize each tool's output into a consistent schema before the model ever sees it."
+      },
+      {
+        "id": "C",
+        "text": "Increase the context window so the model has room to reason about all the different formats."
+      },
+      {
+        "id": "D",
+        "text": "Ask the model to call a separate conversion tool after each data-fetching tool to standardize the values."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "PostToolUse hooks deterministically normalize heterogeneous tool outputs (timestamps, status codes) into one schema before the model sees them, removing the interpretation burden. A relies on probabilistic model conversion that fails intermittently. C does not address format inconsistency at all. D adds latency and still depends on the model choosing to call the converter correctly.",
+    "tags": [
+      "hooks",
+      "posttooluse",
+      "data-normalization",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d1-cs-004",
+    "domain": "agent-architecture",
+    "scenario": "customer-support",
+    "taskStatement": "1.5",
+    "difficulty": "hard",
+    "question": "Company policy forbids any single refund above $500 without manager approval. Your agent has a process_refund tool, and occasionally the model issues refunds of $600-$800 when customers are persistent. You need a guarantee this cannot happen. What is the most effective approach?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Add a strongly worded system-prompt rule that refunds over $500 must always be escalated to a manager."
+      },
+      {
+        "id": "B",
+        "text": "Lower the model temperature so it follows the refund policy more deterministically."
+      },
+      {
+        "id": "C",
+        "text": "Use a tool-call interception hook that blocks process_refund when the amount exceeds $500 and redirects the request to an escalation flow."
+      },
+      {
+        "id": "D",
+        "text": "Provide many few-shot examples of the agent correctly escalating large refunds."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "A tool-call interception hook deterministically blocks policy-violating actions (refund > $500) and redirects to escalation — a hard guarantee. A and D rely on probabilistic prompt compliance, which has non-zero failure and is unacceptable for financial controls. B reduces randomness slightly but provides no enforcement guarantee. Hooks give the deterministic compliance the policy demands.",
+    "tags": [
+      "hooks",
+      "tool-interception",
+      "compliance",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d1-cs-005",
+    "domain": "agent-architecture",
+    "scenario": "customer-support",
+    "taskStatement": "1.4",
+    "difficulty": "medium",
+    "question": "A customer message reads: 'My invoice is wrong, my app keeps crashing, and I want to cancel one of my two subscriptions.' Your support agent currently handles these one at a time and often forgets the later issues. What is the most effective design?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Ask the customer to send three separate messages so each concern is handled in its own conversation."
+      },
+      {
+        "id": "B",
+        "text": "Increase the context window so the model can keep all three concerns in memory."
+      },
+      {
+        "id": "C",
+        "text": "Raise the iteration cap so the agent has enough loop turns to eventually address all three issues."
+      },
+      {
+        "id": "D",
+        "text": "Decompose the message into the three distinct concerns, investigate each in parallel with shared customer context, then synthesize one response."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "Multi-concern requests should be decomposed into distinct concerns, each investigated in parallel against shared context, then synthesized into one coherent reply. A pushes work onto the customer and fragments context. B and C treat symptoms (forgetting issues) without structuring the decomposition that actually prevents dropped concerns.",
+    "tags": [
+      "coordinator-decomposition",
+      "parallel-subagents",
+      "structured-context"
+    ]
+  },
+  {
+    "id": "q2-d1-cs-006",
+    "domain": "agent-architecture",
+    "scenario": "customer-support",
+    "taskStatement": "1.4",
+    "difficulty": "medium",
+    "question": "After a complex refund investigation, your agent must hand the case to a human specialist who has not read the conversation transcript. The specialist needs to act quickly. What should the agent produce?",
+    "options": [
+      {
+        "id": "A",
+        "text": "A structured handoff summary containing customer_id, root_cause, refund amount, and recommended_action."
+      },
+      {
+        "id": "B",
+        "text": "The complete raw conversation transcript so the specialist can read everything that happened."
+      },
+      {
+        "id": "C",
+        "text": "A short natural-language note saying the case needs human review and is complicated."
+      },
+      {
+        "id": "D",
+        "text": "A link to the live session so the specialist can resume the agent loop themselves."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "A structured handoff summary (customer_id, root_cause, refund amount, recommended_action) lets a human who lacks the transcript act immediately. B dumps unstructured data the specialist must parse under time pressure. C lacks the actionable specifics. D shifts the work back to the human and assumes resumption is even appropriate for a handoff.",
+    "tags": [
+      "structured-handoff",
+      "compliance"
+    ]
+  },
+  {
+    "id": "q2-d1-cs-007",
+    "domain": "agent-architecture",
+    "scenario": "customer-support",
+    "taskStatement": "1.1",
+    "difficulty": "easy",
+    "question": "An engineer reviewing a support agent notices the loop terminates by checking whether the assistant's final text contains the phrase 'Glad I could help.' Customers occasionally get cut off mid-troubleshooting. What is the correct way to determine when the loop should stop?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Keep parsing assistant text but expand the list of closing phrases to catch more cases."
+      },
+      {
+        "id": "B",
+        "text": "Stop when the response's stop_reason is end_turn, and continue executing tools while it is tool_use."
+      },
+      {
+        "id": "C",
+        "text": "Stop after a fixed cap of four loop iterations regardless of stop_reason."
+      },
+      {
+        "id": "D",
+        "text": "Ask the model to emit a special FINISHED marker and stop when that string appears anywhere in the output."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "The loop is driven by the API stop_reason: end_turn means done, tool_use means run the tool and continue. A and D both parse model-generated text, which is fragile because phrasing and markers can appear mid-reasoning. C uses an arbitrary iteration cap that truncates legitimate multi-step troubleshooting. Only stop_reason is a deterministic contract.",
+    "tags": [
+      "agentic-loop",
+      "stop-reason",
+      "anti-pattern"
+    ]
+  },
+  {
+    "id": "q2-d1-cs-008",
+    "domain": "agent-architecture",
+    "scenario": "customer-support",
+    "taskStatement": "1.1",
+    "difficulty": "medium",
+    "question": "A team designs a support agent and debates whether to hard-code a decision tree (if account locked → call unlock_tool; if balance due → call payment_tool) or let the model decide tool calls from context. Customer issues are highly varied and overlapping. What is the most effective architecture?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Use a pre-configured decision tree mapping each detected keyword to a fixed tool sequence."
+      },
+      {
+        "id": "B",
+        "text": "Disable tools entirely and have the model output instructions for a human to execute."
+      },
+      {
+        "id": "C",
+        "text": "Let the model drive tool selection within an agentic loop, choosing tools based on the evolving conversation and tool results."
+      },
+      {
+        "id": "D",
+        "text": "Run every available tool on every message and let the model pick the most useful result."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "For varied, overlapping issues, model-driven tool selection in an agentic loop adapts to the evolving conversation, unlike a rigid decision tree that breaks on cases it did not anticipate. A cannot handle overlap or novelty. B removes automation value. D wastes calls, risks side effects, and ignores that tool choice should follow reasoning.",
+    "tags": [
+      "agentic-loop",
+      "anti-pattern"
+    ]
+  },
+  {
+    "id": "q2-d1-cs-009",
+    "domain": "agent-architecture",
+    "scenario": "customer-support",
+    "taskStatement": "1.4",
+    "difficulty": "hard",
+    "question": "Regulations require identity verification before any account-balance disclosure. Your agent's system prompt instructs it to verify first, but audits found rare cases where it disclosed balances to unverified callers who sounded convincing. Leadership wants zero such incidents. What is the right control?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Add stronger, more explicit language to the system prompt about verifying identity before disclosure."
+      },
+      {
+        "id": "B",
+        "text": "Add a post-hoc audit log so unverified disclosures can be detected and reviewed after the fact."
+      },
+      {
+        "id": "C",
+        "text": "Fine-tune phrasing of the few-shot examples so the model resists social-engineering attempts."
+      },
+      {
+        "id": "D",
+        "text": "Implement a programmatic prerequisite gate that blocks the disclose_balance tool until verify_identity returns a confirmed match."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "Deterministic compliance for identity-verify-before-disclosure requires a programmatic prerequisite gate blocking disclose_balance until verify_identity confirms; prompts have non-zero failure. A and C remain probabilistic and cannot guarantee zero incidents. B only detects violations after they occur, which does not satisfy a zero-incident regulatory requirement.",
+    "tags": [
+      "prerequisite-gate",
+      "compliance",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d1-cs-010",
+    "domain": "agent-architecture",
+    "scenario": "customer-support",
+    "taskStatement": "1.5",
+    "difficulty": "easy",
+    "question": "An insurance support agent calls two claims APIs: one returns claim_status as integer codes (1,2,3) and another returns it as strings ('open','review','closed'). The model conflates these and gives customers wrong status updates. What is the most reliable remedy?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Use a PostToolUse hook to map both representations to one canonical status vocabulary before the model reads the results."
+      },
+      {
+        "id": "B",
+        "text": "Document both formats in the prompt and trust the model to map codes to labels correctly."
+      },
+      {
+        "id": "C",
+        "text": "Lower temperature so the model is more consistent in interpreting the status fields."
+      },
+      {
+        "id": "D",
+        "text": "Tell the customer to check status in the web portal instead of through the agent."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "A PostToolUse hook deterministically normalizes both numeric and string status representations into one canonical vocabulary before the model sees them. B relies on probabilistic mapping that fails intermittently. C reduces variance but does not standardize the schema. D abandons the feature rather than fixing the data-normalization root cause.",
+    "tags": [
+      "hooks",
+      "posttooluse",
+      "data-normalization"
+    ]
+  },
+  {
+    "id": "q2-d1-cs-011",
+    "domain": "agent-architecture",
+    "scenario": "customer-support",
+    "taskStatement": "1.6",
+    "difficulty": "medium",
+    "question": "Your support quality team wants every escalation review to run the same predictable steps: check sentiment, verify SLA timestamps, then confirm resolution category. The steps are fixed and known in advance. What decomposition approach fits best?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Dynamic adaptive decomposition where the agent decides each step based on what the prior step found."
+      },
+      {
+        "id": "B",
+        "text": "A fixed sequential pipeline (prompt chaining) that runs sentiment, then SLA check, then resolution categorization."
+      },
+      {
+        "id": "C",
+        "text": "A single mega-prompt asking the model to do all three checks at once with no structure."
+      },
+      {
+        "id": "D",
+        "text": "Spawn three coordinator agents that negotiate among themselves which check to run first."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "When the steps are fixed and known in advance, a sequential prompt-chaining pipeline gives predictable, repeatable multi-aspect review. A (dynamic decomposition) is for open-ended investigation, not a fixed checklist. C loses the structured, auditable separation of concerns. D adds needless coordination overhead for a deterministic three-step flow.",
+    "tags": [
+      "prompt-chaining",
+      "task-decomposition"
+    ]
+  },
+  {
+    "id": "q2-d1-cs-012",
+    "domain": "agent-architecture",
+    "scenario": "customer-support",
+    "taskStatement": "1.7",
+    "difficulty": "medium",
+    "question": "A support engineer paused a long troubleshooting conversation named 'ticket-8842' to gather logs. The next day they want to continue exactly where it left off without losing the prior diagnosis. What is the correct mechanism?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Start a brand-new conversation and re-paste the entire prior transcript as the first message."
+      },
+      {
+        "id": "B",
+        "text": "Fork the session so two independent branches of the diagnosis run in parallel."
+      },
+      {
+        "id": "C",
+        "text": "Use --resume ticket-8842 to continue the named conversation with its existing state intact."
+      },
+      {
+        "id": "D",
+        "text": "Increase the context window so yesterday's conversation is automatically reloaded."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "--resume <session-name> continues a named conversation with its accumulated state, preserving the prior diagnosis. A discards structured session state and is error-prone. B forks for divergent approaches, which is not the goal here. D misunderstands context windows; they do not persist or auto-reload prior sessions.",
+    "tags": [
+      "session-resume"
+    ]
+  },
+  {
+    "id": "q2-d1-cs-013",
+    "domain": "agent-architecture",
+    "scenario": "customer-support",
+    "taskStatement": "1.2",
+    "difficulty": "medium",
+    "question": "A coordinator support agent delegates a complex billing dispute to specialized subagents (charges, plan history, payment processor). After synthesis it notices the response never explains the disputed late fee. The coordinator should ensure complete coverage. What is the best behavior?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Return the partial answer and tell the customer to open a follow-up ticket for the late fee."
+      },
+      {
+        "id": "B",
+        "text": "Have the synthesis subagent invent a plausible late-fee explanation to fill the gap."
+      },
+      {
+        "id": "C",
+        "text": "Increase the number of subagents on the next unrelated request to avoid this in future."
+      },
+      {
+        "id": "D",
+        "text": "Evaluate the synthesis for gaps, re-delegate a targeted late-fee query to the relevant subagent, then re-synthesize until coverage is sufficient."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "Iterative refinement is the coordinator's job: detect coverage gaps in the synthesis, re-delegate targeted queries, and re-invoke synthesis until coverage is sufficient. A abandons the customer's actual question. B fabricates information, which is unacceptable. C does not address this specific gap. The coordinator owns gap evaluation and re-delegation.",
+    "tags": [
+      "hub-and-spoke",
+      "iterative-refinement",
+      "coordinator-decomposition"
+    ]
+  },
+  {
+    "id": "q2-d1-cs-014",
+    "domain": "agent-architecture",
+    "scenario": "customer-support",
+    "taskStatement": "1.3",
+    "difficulty": "medium",
+    "question": "A coordinator support agent spawns a subagent to analyze a customer's purchase history. The subagent returns saying it has no idea who the customer is or what plan they hold, even though the coordinator already retrieved those facts. What went wrong?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Subagents do not inherit parent context; the coordinator must pass the customer ID, plan, and prior findings directly in the subagent's prompt."
+      },
+      {
+        "id": "B",
+        "text": "The subagent inherited the coordinator's context but ignored it, so the prompt needs to be sterner."
+      },
+      {
+        "id": "C",
+        "text": "The context window of the subagent is too small to hold the coordinator's data."
+      },
+      {
+        "id": "D",
+        "text": "The coordinator should increase the iteration cap so the subagent has time to rediscover the facts."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "Subagents do not inherit the parent/coordinator context; the coordinator must pass complete prior findings (customer ID, plan, relevant history) directly in the subagent's prompt. B wrongly assumes inheritance. C misattributes the cause to window size. D wastes effort having the subagent rediscover facts the coordinator already had.",
+    "tags": [
+      "subagent-isolation",
+      "structured-context"
+    ]
+  },
+  {
+    "id": "q2-d1-cg-001",
+    "domain": "agent-architecture",
+    "scenario": "code-generation",
+    "taskStatement": "1.6",
+    "difficulty": "medium",
+    "question": "A code-review agent must review a 40-file pull request: first a local per-file pass (style, bugs within each file), then a cross-file integration pass (interface mismatches, broken contracts). The structure is predictable and the same every time. What decomposition is most appropriate?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Dynamic adaptive decomposition that re-plans the review on each file based on prior findings."
+      },
+      {
+        "id": "B",
+        "text": "A fixed prompt-chaining pipeline: a per-file local pass followed by a cross-file integration pass."
+      },
+      {
+        "id": "C",
+        "text": "A single prompt that reviews all 40 files and their interactions in one shot."
+      },
+      {
+        "id": "D",
+        "text": "Let the model decide at runtime whether integration review is even needed."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Predictable multi-aspect reviews map cleanly onto prompt chaining: a per-file local pass then a cross-file integration pass. A (dynamic) suits open-ended investigation, not a fixed two-stage review. C overloads one prompt and loses the separation that makes each pass thorough. D risks skipping the integration pass that the review explicitly requires.",
+    "tags": [
+      "prompt-chaining",
+      "task-decomposition"
+    ]
+  },
+  {
+    "id": "q2-d1-cg-002",
+    "domain": "agent-architecture",
+    "scenario": "code-generation",
+    "taskStatement": "1.6",
+    "difficulty": "hard",
+    "question": "A team asks an agent to 'add comprehensive tests to our untested legacy service.' The codebase structure is unknown up front, and the right targets depend on what the agent discovers. What decomposition strategy fits best?",
+    "options": [
+      {
+        "id": "A",
+        "text": "A fixed sequential pipeline that always writes one test file per source file in alphabetical order."
+      },
+      {
+        "id": "B",
+        "text": "A single prompt that writes tests for every function it can see in one pass."
+      },
+      {
+        "id": "C",
+        "text": "Dynamic adaptive decomposition: map the structure, identify high-impact untested areas, then build a prioritized plan that adapts to findings."
+      },
+      {
+        "id": "D",
+        "text": "Prompt chaining with predetermined stages defined before reading any code."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "Open-ended tasks like adding tests to a legacy codebase call for dynamic decomposition: map structure, identify high-impact areas, then produce a prioritized plan that adapts to intermediate findings. A and D fix the plan before knowing the code, missing what matters. B ignores prioritization and produces shallow, unfocused coverage.",
+    "tags": [
+      "dynamic-decomposition",
+      "task-decomposition"
+    ]
+  },
+  {
+    "id": "q2-d1-cg-003",
+    "domain": "agent-architecture",
+    "scenario": "code-generation",
+    "taskStatement": "1.1",
+    "difficulty": "easy",
+    "question": "A code-generation agent calls a run_tests tool and the API returns stop_reason tool_use. The orchestration code needs to advance the loop. What is the correct next step?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Return the model's current message to the user because a tool was requested."
+      },
+      {
+        "id": "B",
+        "text": "Parse the model's text for the word 'done' and stop if found."
+      },
+      {
+        "id": "C",
+        "text": "Cap the loop at the first tool call to avoid runaway test execution."
+      },
+      {
+        "id": "D",
+        "text": "Execute run_tests, append its output to the message history, and re-invoke the model to reason about the results."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "tool_use means execute the requested tool, append the result to history, and loop back so the model can reason over the output (e.g., fix failing tests). A stops the loop prematurely. B parses natural-language text, an unreliable completion signal versus the stop_reason contract. C truncates legitimate iterative work with an arbitrary cap.",
+    "tags": [
+      "agentic-loop",
+      "stop-reason",
+      "tool-result-handling"
+    ]
+  },
+  {
+    "id": "q2-d1-cg-004",
+    "domain": "agent-architecture",
+    "scenario": "code-generation",
+    "taskStatement": "1.7",
+    "difficulty": "hard",
+    "question": "Your team wants to compare two refactoring strategies for the same module — extract-class vs introduce-strategy-pattern — starting from an identical analysis baseline you already built in a session. You want both explored independently. What mechanism is most appropriate?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Use fork_session to branch from the shared analysis baseline into two independent sessions, one per strategy."
+      },
+      {
+        "id": "B",
+        "text": "Run both refactors in the same session sequentially so they share one history."
+      },
+      {
+        "id": "C",
+        "text": "Use --resume on the baseline session twice, alternating between the two strategies."
+      },
+      {
+        "id": "D",
+        "text": "Start two fresh sessions and re-run the entire analysis in each before refactoring."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "fork_session branches from a shared analysis baseline into divergent approaches, ideal for comparing two refactoring strategies independently without one contaminating the other. B entangles both strategies in one history. C resumes a single linear session, not two divergent branches. D wastes effort re-deriving the baseline you already have.",
+    "tags": [
+      "fork-session"
+    ]
+  },
+  {
+    "id": "q2-d1-cg-005",
+    "domain": "agent-architecture",
+    "scenario": "code-generation",
+    "taskStatement": "1.7",
+    "difficulty": "medium",
+    "question": "An agent finished generating a feature in a session, and a reviewer then manually edited three of the touched files. You want the agent to re-analyze only what changed rather than re-scanning the whole repo. What is the most efficient approach?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Start a fresh session and have the agent re-explore the entire repository from scratch."
+      },
+      {
+        "id": "B",
+        "text": "Resume the session and tell the agent exactly which three files changed so it performs targeted re-analysis."
+      },
+      {
+        "id": "C",
+        "text": "Fork the session into three branches, one per edited file."
+      },
+      {
+        "id": "D",
+        "text": "Increase the context window so the agent can hold the whole repo and find the diffs itself."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Resuming and informing the session exactly which files changed enables targeted re-analysis instead of redundant whole-repo exploration. A wastes time re-exploring unchanged code. C misuses forking, which is for divergent approaches, not file partitioning. D bloats context and still makes the agent hunt for changes you already know.",
+    "tags": [
+      "session-resume",
+      "targeted-reanalysis"
+    ]
+  },
+  {
+    "id": "q2-d1-cg-006",
+    "domain": "agent-architecture",
+    "scenario": "code-generation",
+    "taskStatement": "1.4",
+    "difficulty": "hard",
+    "question": "Your CI policy forbids the code agent from committing to main: it must always create a feature branch first. The system prompt says so, but occasionally the agent commits directly to main when the change 'looks trivial.' You need this to be impossible. What is the right control?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Reinforce the system prompt with an all-caps rule never to commit to main."
+      },
+      {
+        "id": "B",
+        "text": "Add few-shot examples showing the agent always branching before committing."
+      },
+      {
+        "id": "C",
+        "text": "Add a programmatic gate that blocks the commit tool on main until a feature branch has been created and checked out."
+      },
+      {
+        "id": "D",
+        "text": "Lower temperature so the agent follows the branching policy more reliably."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "When a tool sequence is mandatory (branch before commit), a programmatic prerequisite gate gives a deterministic guarantee that prompts cannot. A and B remain probabilistic and fail on edge cases like 'trivial' changes. D reduces randomness slightly but enforces nothing. Block the commit-to-main path until the branch prerequisite is satisfied.",
+    "tags": [
+      "prerequisite-gate",
+      "compliance",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d1-cg-007",
+    "domain": "agent-architecture",
+    "scenario": "code-generation",
+    "taskStatement": "1.3",
+    "difficulty": "medium",
+    "question": "You define a specialized 'security-reviewer' subagent. You want to constrain it to read-only analysis tools and give it a focused system prompt and clear description so the coordinator knows when to invoke it. What construct expresses this?",
+    "options": [
+      {
+        "id": "A",
+        "text": "A larger context window assigned exclusively to the reviewer subagent."
+      },
+      {
+        "id": "B",
+        "text": "A PostToolUse hook that filters which tools the subagent may call at runtime."
+      },
+      {
+        "id": "C",
+        "text": "A few-shot block in the coordinator prompt describing the reviewer's behavior."
+      },
+      {
+        "id": "D",
+        "text": "An AgentDefinition specifying the subagent's description, system prompt, and restricted tool set."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "An AgentDefinition is the construct that captures a subagent's description, system prompt, and tool restrictions — exactly what is needed for a read-only security reviewer with a clear invocation description. B is for normalizing outputs, not declaring a subagent. C does not actually restrict tools or define the agent. A is unrelated to tool restriction or agent definition.",
+    "tags": [
+      "agent-definition",
+      "allowed-tools"
+    ]
+  },
+  {
+    "id": "q2-d1-cg-008",
+    "domain": "agent-architecture",
+    "scenario": "code-generation",
+    "taskStatement": "1.1",
+    "difficulty": "medium",
+    "question": "An engineer's code agent loop terminates whenever the assistant text includes 'Let me know if you need anything else,' but the model sometimes says that mid-task before finishing edits. What is the correct completion signal?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Continue the loop while stop_reason is tool_use and stop only when it is end_turn."
+      },
+      {
+        "id": "B",
+        "text": "Maintain a denylist of premature phrases to ignore while still parsing for closing phrases."
+      },
+      {
+        "id": "C",
+        "text": "Stop after exactly three tool calls per request as a hard rule."
+      },
+      {
+        "id": "D",
+        "text": "Ask the model to print a sentinel string and stop the loop on first occurrence."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "Completion is signaled by stop_reason end_turn; tool_use means keep going. B still parses assistant text, which is inherently unreliable. C imposes an arbitrary iteration cap that truncates real multi-step edits. D depends on the model emitting a sentinel that can appear mid-reasoning. Only stop_reason is the deterministic API contract.",
+    "tags": [
+      "agentic-loop",
+      "stop-reason",
+      "anti-pattern"
+    ]
+  },
+  {
+    "id": "q2-d1-cg-009",
+    "domain": "agent-architecture",
+    "scenario": "code-generation",
+    "taskStatement": "1.3",
+    "difficulty": "easy",
+    "question": "A coordinator code agent needs to spawn subagents to parallelize work across microservices, but its attempts to delegate fail silently. On inspection, the coordinator cannot create subagents at all. What is the most likely configuration issue?",
+    "options": [
+      {
+        "id": "A",
+        "text": "The coordinator's context window is too small to hold subagent definitions."
+      },
+      {
+        "id": "B",
+        "text": "The coordinator's allowedTools list does not include the Task tool used to spawn subagents."
+      },
+      {
+        "id": "C",
+        "text": "The subagents need their temperature lowered before they can be spawned."
+      },
+      {
+        "id": "D",
+        "text": "The coordinator is missing a PostToolUse hook required for delegation."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "The Task tool spawns subagents, so the coordinator's allowedTools must include 'Task'; without it, delegation cannot occur. A misattributes the failure to window size. C confuses sampling parameters with the ability to spawn. D invents a hook requirement; hooks normalize or intercept, they do not enable spawning.",
+    "tags": [
+      "task-tool",
+      "allowed-tools",
+      "hub-and-spoke"
+    ]
+  },
+  {
+    "id": "q2-d1-cg-010",
+    "domain": "agent-architecture",
+    "scenario": "code-generation",
+    "taskStatement": "1.3",
+    "difficulty": "medium",
+    "question": "A coordinator delegates a function-rewrite task to a subagent but only sends the function name. The subagent produces a rewrite that ignores the surrounding class invariants and prior design decisions the coordinator had already established. What is the best fix?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Have the subagent inherit the coordinator's full conversation automatically."
+      },
+      {
+        "id": "B",
+        "text": "Raise the subagent's iteration cap so it can rediscover the invariants itself."
+      },
+      {
+        "id": "C",
+        "text": "Pass the complete relevant prior findings — invariants, design decisions, and code context — directly in the subagent's prompt."
+      },
+      {
+        "id": "D",
+        "text": "Increase the subagent's context window so it can fetch the coordinator's memory."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "Because subagents do not inherit parent context, the coordinator must pass complete prior findings (invariants, design decisions, code context) directly in the prompt. A assumes inheritance that does not exist. B wastes effort rediscovering known facts and may still miss them. D conflates window size with cross-agent context sharing.",
+    "tags": [
+      "subagent-isolation",
+      "structured-context"
+    ]
+  },
+  {
+    "id": "q2-d1-cg-011",
+    "domain": "agent-architecture",
+    "scenario": "code-generation",
+    "taskStatement": "1.2",
+    "difficulty": "medium",
+    "question": "A coordinator code agent must decompose 'modernize this service.' For a simple service it should use one subagent; for a sprawling one it should spawn several specialized subagents. Who should make that scaling decision and how?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Hard-code a fixed three-subagent layout for every modernization request."
+      },
+      {
+        "id": "B",
+        "text": "Always spawn the maximum number of subagents to be safe regardless of service size."
+      },
+      {
+        "id": "C",
+        "text": "Let each subagent decide whether to spawn more peers as it works."
+      },
+      {
+        "id": "D",
+        "text": "The coordinator should dynamically select the number and type of subagents based on the query's complexity."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "In hub-and-spoke design the coordinator owns decomposition and dynamically selects subagents by query complexity, scaling up only when warranted. B wastes resources and adds coordination cost on simple work. C breaks the hub-and-spoke model where the coordinator owns routing. A ignores complexity and misfits both simple and sprawling services.",
+    "tags": [
+      "hub-and-spoke",
+      "coordinator-decomposition"
+    ]
+  },
+  {
+    "id": "q2-d1-cg-012",
+    "domain": "agent-architecture",
+    "scenario": "code-generation",
+    "taskStatement": "1.3",
+    "difficulty": "hard",
+    "question": "A coordinator writes detailed step-by-step instructions for a subagent: 'first open file X, then read line 12, then change variable y...'. The subagent performs poorly when the file differs slightly from expectations. How should coordinator prompts be written?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Specify the goal and quality criteria for the subagent, not rigid step-by-step procedures."
+      },
+      {
+        "id": "B",
+        "text": "Add even more granular steps so nothing is left to the subagent's judgment."
+      },
+      {
+        "id": "C",
+        "text": "Remove all guidance and let the subagent guess what the coordinator wanted."
+      },
+      {
+        "id": "D",
+        "text": "Have the coordinator execute the steps itself instead of delegating."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "Coordinator prompts should specify goals and quality criteria, letting the subagent adapt its approach — rigid step-by-step procedures break when reality differs from assumptions. B makes brittleness worse. C gives too little direction and loses quality control. D defeats the purpose of delegation and parallelism in the architecture.",
+    "tags": [
+      "structured-context",
+      "hub-and-spoke",
+      "agent-definition"
+    ]
+  },
+  {
+    "id": "q2-d1-mar-001",
+    "domain": "agent-architecture",
+    "scenario": "multi-agent-research",
+    "taskStatement": "1.2",
+    "difficulty": "hard",
+    "question": "Running your pipeline on 'how renewable energy is reshaping the economy,' every subagent finishes cleanly: the search agent retrieves solid sources, the analysis agent summarizes them accurately, and the synthesis agent writes a polished report. Yet the output discusses only solar power, ignoring wind, storage, and grid jobs. The coordinator's trace shows it broke the topic into 'rooftop solar adoption,' 'solar panel manufacturing,' and 'solar tax incentives.' What is the most probable root cause?",
+    "options": [
+      {
+        "id": "A",
+        "text": "The synthesis agent was never told to detect and report missing coverage in the material handed to it."
+      },
+      {
+        "id": "B",
+        "text": "The coordinator decomposed the topic too narrowly, so the subtasks it handed out never spanned the full set of relevant subdomains."
+      },
+      {
+        "id": "C",
+        "text": "The search agent's queries were too limited and need broadening to reach more renewable-energy sectors."
+      },
+      {
+        "id": "D",
+        "text": "The analysis agent applied relevance criteria that were too strict and discarded non-solar sources."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "The trace pinpoints it: the coordinator split 'renewable energy' into solar-only subtasks, leaving out wind, storage, and grid impacts. Each subagent did exactly what it was assigned. Options A, C, and D blame downstream components that performed correctly within the scope they were given, so they miss where the failure originated.",
+    "tags": [
+      "coordinator-decomposition",
+      "hub-and-spoke",
+      "exam-style",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d1-mar-002",
+    "domain": "agent-architecture",
+    "scenario": "multi-agent-research",
+    "taskStatement": "1.2",
+    "difficulty": "medium",
+    "question": "A research coordinator synthesizes findings on 'state of fusion energy 2026' but the report omits regulatory and funding angles, covering only the physics. The subagents that were assigned each did their jobs well. After detecting the gap, what should the coordinator do?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Ship the physics-only report and note the other angles were out of scope."
+      },
+      {
+        "id": "B",
+        "text": "Evaluate the synthesis for gaps, re-delegate targeted regulatory and funding queries, and re-synthesize until coverage is sufficient."
+      },
+      {
+        "id": "C",
+        "text": "Blame the synthesis subagent and rewrite its prompt to be more thorough."
+      },
+      {
+        "id": "D",
+        "text": "Increase the iteration cap on the physics subagent to dig deeper into physics."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Iterative refinement: the coordinator evaluates the synthesis for coverage gaps, re-delegates targeted queries (regulatory, funding), and re-invokes synthesis until coverage is sufficient. A ships an incomplete answer. C misblames a downstream agent that worked within its assigned scope. D deepens an already-covered area instead of filling the missing ones.",
+    "tags": [
+      "iterative-refinement",
+      "coordinator-decomposition",
+      "hub-and-spoke"
+    ]
+  },
+  {
+    "id": "q2-d1-mar-003",
+    "domain": "agent-architecture",
+    "scenario": "multi-agent-research",
+    "taskStatement": "1.3",
+    "difficulty": "medium",
+    "question": "A research coordinator wants to launch four source-gathering subagents simultaneously to cover four subtopics, minimizing wall-clock time. How are parallel subagents correctly invoked?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Issue four sequential Task calls across four separate coordinator turns."
+      },
+      {
+        "id": "B",
+        "text": "Spawn one subagent and have it recursively spawn the other three."
+      },
+      {
+        "id": "C",
+        "text": "Issue multiple Task tool calls within a single coordinator response so the subagents run in parallel."
+      },
+      {
+        "id": "D",
+        "text": "Increase the context window so all four subtopics process at once in the coordinator."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "Parallel subagents are launched as multiple Task calls in one coordinator response, which run concurrently. A serializes the work across turns, defeating parallelism. B creates a fragile recursive chain that breaks hub-and-spoke ownership. D conflates context size with concurrency; a bigger window does not parallelize independent subagents.",
+    "tags": [
+      "parallel-subagents",
+      "task-tool",
+      "hub-and-spoke"
+    ]
+  },
+  {
+    "id": "q2-d1-mar-004",
+    "domain": "agent-architecture",
+    "scenario": "multi-agent-research",
+    "taskStatement": "1.3",
+    "difficulty": "medium",
+    "question": "Your research reports cite claims but readers cannot tell which source, document, or page each claim came from. The subagents currently return blended prose mixing facts with where they found them. What is the most effective way to enable reliable attribution?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Ask the synthesis agent to guess likely sources for each sentence after the fact."
+      },
+      {
+        "id": "B",
+        "text": "Add a system-prompt rule telling the model to always include citations in prose."
+      },
+      {
+        "id": "C",
+        "text": "Increase the context window so the coordinator can keep more sources in memory."
+      },
+      {
+        "id": "D",
+        "text": "Have subagents return structured data that separates content from metadata such as source URLs, document names, and page numbers."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "Reliable attribution comes from structured data that separates content from metadata (source URLs, doc names, page numbers), so citations are tied to claims by construction. A invites fabricated citations. B depends on probabilistic prose formatting that loses precise source linkage. C does not structure or preserve provenance.",
+    "tags": [
+      "structured-context",
+      "agent-definition"
+    ]
+  },
+  {
+    "id": "q2-d1-mar-005",
+    "domain": "agent-architecture",
+    "scenario": "multi-agent-research",
+    "taskStatement": "1.3",
+    "difficulty": "medium",
+    "question": "A research coordinator delegates 'summarize the competitive landscape we discussed' to a subagent, assuming the subagent can see the earlier conversation. The subagent returns a generic summary unrelated to the prior discussion. What is the correct design principle?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Subagents do not inherit parent context; pass the prior findings and discussed competitors directly in the subagent's prompt."
+      },
+      {
+        "id": "B",
+        "text": "Subagents share the coordinator's memory, so the prompt just needs rephrasing."
+      },
+      {
+        "id": "C",
+        "text": "Raise the subagent's max tokens so it can include more of the conversation."
+      },
+      {
+        "id": "D",
+        "text": "Have the subagent ask the coordinator follow-up questions to reconstruct the context."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "Subagents are context-isolated and do not inherit the coordinator's conversation; the coordinator must pass complete prior findings directly in the prompt. B assumes shared memory that does not exist. C addresses output length, not missing input context. D adds round-trips to rebuild context the coordinator already holds and should simply pass.",
+    "tags": [
+      "subagent-isolation",
+      "structured-context"
+    ]
+  },
+  {
+    "id": "q2-d1-mar-006",
+    "domain": "agent-architecture",
+    "scenario": "multi-agent-research",
+    "taskStatement": "1.2",
+    "difficulty": "easy",
+    "question": "In a hub-and-spoke research system, two subagents need to exchange intermediate findings. How should that communication be handled?",
+    "options": [
+      {
+        "id": "A",
+        "text": "The subagents open a direct channel and message each other peer-to-peer."
+      },
+      {
+        "id": "B",
+        "text": "All inter-subagent communication flows through the coordinator, which owns routing and aggregation."
+      },
+      {
+        "id": "C",
+        "text": "Each subagent writes to a shared scratch file the others poll continuously."
+      },
+      {
+        "id": "D",
+        "text": "Whichever subagent finishes first becomes a temporary coordinator for the others."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "In hub-and-spoke, the coordinator owns all inter-subagent communication, routing, error handling, and aggregation; subagents do not talk directly. A breaks the hub-and-spoke topology and complicates error handling. C creates uncoordinated shared state and race conditions. D introduces ambiguous, shifting ownership that undermines the single coordinator model.",
+    "tags": [
+      "hub-and-spoke",
+      "coordinator-decomposition"
+    ]
+  },
+  {
+    "id": "q2-d1-mar-007",
+    "domain": "agent-architecture",
+    "scenario": "multi-agent-research",
+    "taskStatement": "1.7",
+    "difficulty": "hard",
+    "question": "A long research session accumulated many tool results from web fetches done a week ago. The underlying sources have since changed substantially. You want to update the report. What is the most reliable starting point?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Resume the old session so the cached week-old tool results are reused for speed."
+      },
+      {
+        "id": "B",
+        "text": "Fork the old session many times to average out the stale data."
+      },
+      {
+        "id": "C",
+        "text": "Start fresh with a structured summary of the prior conclusions rather than resuming with stale tool results."
+      },
+      {
+        "id": "D",
+        "text": "Increase the context window so both old and new results fit together."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "When prior tool results are stale, starting fresh with a structured summary of conclusions beats resuming with outdated data that would mislead the model. A propagates week-old, now-wrong results. B multiplies stale data rather than refreshing it. D keeps the stale results in play, risking the model trusting outdated facts.",
+    "tags": [
+      "session-resume",
+      "stale-results",
+      "fork-session"
+    ]
+  },
+  {
+    "id": "q2-d1-mar-008",
+    "domain": "agent-architecture",
+    "scenario": "multi-agent-research",
+    "taskStatement": "1.7",
+    "difficulty": "easy",
+    "question": "Two analysts want to explore divergent hypotheses about a market trend, both starting from the same completed exploratory-analysis session so the comparison is apples-to-apples. What mechanism supports this best?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Both analysts share one resumed session and take turns adding their hypotheses."
+      },
+      {
+        "id": "B",
+        "text": "Use --resume on the baseline and overwrite it as each hypothesis develops."
+      },
+      {
+        "id": "C",
+        "text": "Each analyst starts a fresh session and re-runs the entire exploratory analysis."
+      },
+      {
+        "id": "D",
+        "text": "fork_session to branch the shared analysis baseline into two independent sessions for the divergent hypotheses."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "fork_session branches a shared analysis baseline so divergent approaches are explored independently from an identical starting point. A entangles the two hypotheses in one history. B mutates the shared baseline, destroying the common starting point. C wastes effort re-deriving the baseline and breaks the apples-to-apples comparison.",
+    "tags": [
+      "fork-session"
+    ]
+  },
+  {
+    "id": "q2-d1-mar-009",
+    "domain": "agent-architecture",
+    "scenario": "multi-agent-research",
+    "taskStatement": "1.2",
+    "difficulty": "medium",
+    "question": "A research coordinator receives a simple factual query ('What year was the Kyoto Protocol signed?') and a sprawling query ('Comprehensive review of global carbon-credit markets'). It currently spawns the same five subagents for both. What is the better design?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Have the coordinator dynamically select subagents by query complexity, using few or none for simple lookups and more for sprawling reviews."
+      },
+      {
+        "id": "B",
+        "text": "Always use five subagents to keep the pipeline uniform and easy to maintain."
+      },
+      {
+        "id": "C",
+        "text": "Route every query, simple or complex, through a single mega-subagent."
+      },
+      {
+        "id": "D",
+        "text": "Let each subagent decide whether the query needs it and exit early if not."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "The coordinator should dynamically select subagents based on query complexity — minimal for a simple fact, more for a sprawling review. B wastes resources and latency on trivial lookups. C loses specialization for complex topics. D pushes routing into subagents, violating the coordinator's ownership of decomposition and selection.",
+    "tags": [
+      "hub-and-spoke",
+      "coordinator-decomposition"
+    ]
+  },
+  {
+    "id": "q2-d1-mar-010",
+    "domain": "agent-architecture",
+    "scenario": "multi-agent-research",
+    "taskStatement": "1.2",
+    "difficulty": "hard",
+    "question": "A research system on 'global supply-chain resilience' returns reports that thoroughly cover semiconductors but ignore food, pharmaceuticals, and energy supply chains. Each subagent performed its assigned semiconductor subtask flawlessly. Where does responsibility for the gap lie?",
+    "options": [
+      {
+        "id": "A",
+        "text": "The subagents, for not researching beyond their assigned semiconductor scope."
+      },
+      {
+        "id": "B",
+        "text": "The coordinator, whose narrow decomposition assigned only semiconductor subtasks, causing incomplete topic coverage."
+      },
+      {
+        "id": "C",
+        "text": "The synthesis agent, for not adding the missing sectors during write-up."
+      },
+      {
+        "id": "D",
+        "text": "The search tool, for returning too many semiconductor results."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Narrow decomposition produces incomplete topic coverage, and the blame lies with the coordinator, not the subagents that executed their assigned scope correctly. A faults subagents for staying within scope. C and D blame downstream components working as designed. The coordinator owns decomposition breadth, so the gap is its responsibility.",
+    "tags": [
+      "coordinator-decomposition",
+      "hub-and-spoke",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d1-mar-011",
+    "domain": "agent-architecture",
+    "scenario": "multi-agent-research",
+    "taskStatement": "1.3",
+    "difficulty": "easy",
+    "question": "You want to declare a 'statistics-subagent' with a focused system prompt, a clear description so the coordinator knows when to use it, and access limited to a calculation tool only. What artifact captures all of this?",
+    "options": [
+      {
+        "id": "A",
+        "text": "A PostToolUse hook that limits the subagent to calculation tools."
+      },
+      {
+        "id": "B",
+        "text": "A coordinator few-shot example demonstrating statistical reasoning."
+      },
+      {
+        "id": "C",
+        "text": "An AgentDefinition with the description, system prompt, and restricted tool list."
+      },
+      {
+        "id": "D",
+        "text": "A larger model context window reserved for statistics work."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "An AgentDefinition declares a subagent's description, system prompt, and tool restrictions in one place. B does not restrict tools or formally define the agent. A describes hooks, which normalize or intercept tool I/O rather than declaring a subagent's identity and permissions. D is unrelated to defining or restricting an agent.",
+    "tags": [
+      "agent-definition",
+      "allowed-tools"
+    ]
+  },
+  {
+    "id": "q2-d1-mar-012",
+    "domain": "agent-architecture",
+    "scenario": "multi-agent-research",
+    "taskStatement": "1.1",
+    "difficulty": "medium",
+    "question": "A research subagent's loop is controlled by counting iterations: after exactly six model calls it stops and returns whatever it has. Investigations that need eight steps return incomplete, while trivial lookups burn all six. What is the principled fix?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Parse the subagent's last message for a completion phrase to decide when to stop."
+      },
+      {
+        "id": "B",
+        "text": "Tune the cap to eight so the harder investigations finish."
+      },
+      {
+        "id": "C",
+        "text": "Add a second cap based on elapsed wall-clock time."
+      },
+      {
+        "id": "D",
+        "text": "Drive the loop off stop_reason — continue on tool_use, stop on end_turn — instead of using an iteration count as the primary stop."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "The primary stop signal must be stop_reason (tool_use to continue, end_turn to stop), not an arbitrary iteration cap that both truncates complex work and wastes turns on simple work. B just moves the arbitrary cap. C adds another arbitrary limit. A parses natural-language text, an unreliable completion signal. Iteration caps are at best a safety backstop.",
+    "tags": [
+      "agentic-loop",
+      "stop-reason",
+      "anti-pattern"
+    ]
+  },
+  {
+    "id": "q2-d1-mar-013",
+    "domain": "agent-architecture",
+    "scenario": "multi-agent-research",
+    "taskStatement": "1.2",
+    "difficulty": "medium",
+    "question": "In a hub-and-spoke research system, one subagent's tool times out and returns an error. Where should this error be handled to keep the overall task coherent?",
+    "options": [
+      {
+        "id": "A",
+        "text": "The coordinator handles the error — retrying, re-routing, or adjusting the plan — since it owns error handling and aggregation."
+      },
+      {
+        "id": "B",
+        "text": "Each subagent silently swallows its own errors and returns empty results."
+      },
+      {
+        "id": "C",
+        "text": "The failing subagent escalates directly to the end user without informing the coordinator."
+      },
+      {
+        "id": "D",
+        "text": "The error is ignored and the synthesis agent fills the gap by guessing."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "The coordinator owns error handling, routing, and aggregation in hub-and-spoke, so it should retry, re-route, or adapt the plan when a subagent fails. B hides failures, corrupting the synthesis silently. C bypasses the coordinator that owns user communication. D fabricates data to mask the failure, which is unacceptable.",
+    "tags": [
+      "hub-and-spoke",
+      "coordinator-decomposition"
+    ]
+  },
+  {
+    "id": "q2-d1-mar-014",
+    "domain": "agent-architecture",
+    "scenario": "multi-agent-research",
+    "taskStatement": "1.6",
+    "difficulty": "hard",
+    "question": "A research agent is told 'investigate why our churn spiked last quarter.' The relevant data sources and follow-up questions are unknown until early findings come in. What decomposition strategy is appropriate?",
+    "options": [
+      {
+        "id": "A",
+        "text": "A fixed sequential pipeline defined before any data is examined."
+      },
+      {
+        "id": "B",
+        "text": "Dynamic adaptive decomposition that forms and revises subtasks based on intermediate findings."
+      },
+      {
+        "id": "C",
+        "text": "A single prompt that asks for the churn cause in one shot."
+      },
+      {
+        "id": "D",
+        "text": "Prompt chaining with three predetermined, unchangeable stages."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Open-ended investigations require dynamic adaptive decomposition: subtasks form and adjust as intermediate findings reveal where to look next. A and D fix the plan before knowing what the data shows, missing emergent leads. C collapses a genuinely multi-step investigation into one underspecified ask, yielding shallow results.",
+    "tags": [
+      "dynamic-decomposition",
+      "task-decomposition"
+    ]
+  },
+  {
+    "id": "q2-d1-mar-015",
+    "domain": "agent-architecture",
+    "scenario": "multi-agent-research",
+    "taskStatement": "1.3",
+    "difficulty": "medium",
+    "question": "A coordinator's subagent prompt reads: 'Open browser, type the query, click the third result, scroll twice, copy paragraph two.' The subagent fails whenever pages render differently. How should the coordinator prompt subagents instead?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Provide no instructions and let the subagent improvise entirely."
+      },
+      {
+        "id": "B",
+        "text": "Add more micro-steps to cover every page layout the subagent might encounter."
+      },
+      {
+        "id": "C",
+        "text": "State the research goal and quality criteria (e.g., authoritative, recent, cited sources) and let the subagent choose its method."
+      },
+      {
+        "id": "D",
+        "text": "Have the coordinator perform the browsing itself for every subtask."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "Coordinator prompts should specify goals and quality criteria, not brittle step-by-step procedures, letting subagents adapt their method to reality. B compounds brittleness with more fragile steps. A gives too little direction and loses quality control. D abandons delegation and parallelism, the point of the architecture.",
+    "tags": [
+      "structured-context",
+      "hub-and-spoke"
+    ]
+  },
+  {
+    "id": "q2-d1-mar-016",
+    "domain": "agent-architecture",
+    "scenario": "multi-agent-research",
+    "taskStatement": "1.3",
+    "difficulty": "easy",
+    "question": "A coordinator wants three subagents researching three subtopics to start at the same time, but in its response it makes one Task call, waits for the result, then makes the next. The subtopics are independent. What change achieves true parallelism?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Increase the coordinator's context window to run the subtopics concurrently."
+      },
+      {
+        "id": "B",
+        "text": "Keep them sequential but reduce each subagent's token budget to speed them up."
+      },
+      {
+        "id": "C",
+        "text": "Merge the three subtopics into one Task call to a single subagent."
+      },
+      {
+        "id": "D",
+        "text": "Place all three Task calls in a single coordinator response so they execute in parallel."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "Parallel subagents require multiple Task calls within a single coordinator response; that is what runs them concurrently rather than one-at-a-time. B keeps the serial bottleneck. C eliminates parallelism and overloads one subagent with three subtopics. A conflates context size with concurrency, which does not parallelize independent Task calls.",
+    "tags": [
+      "parallel-subagents",
+      "task-tool"
+    ]
+  },
+  {
+    "id": "q2-d1-dp-001",
+    "domain": "agent-architecture",
+    "scenario": "developer-productivity",
+    "taskStatement": "1.7",
+    "difficulty": "easy",
+    "question": "A developer ran an agent session named 'auth-refactor' yesterday, stepped away, and now wants to continue the same line of work with all prior reasoning and decisions preserved. What is the correct command?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Use --resume auth-refactor to continue the named conversation with its state intact."
+      },
+      {
+        "id": "B",
+        "text": "Start a new session and describe yesterday's work from memory."
+      },
+      {
+        "id": "C",
+        "text": "Fork the session to create a parallel copy before continuing."
+      },
+      {
+        "id": "D",
+        "text": "Raise the context window so yesterday's session reappears automatically."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "The --resume <session-name> flag continues a named conversation with its accumulated reasoning and decisions. B loses structured state and risks omissions. C forks for divergent approaches, not continuation. D misunderstands context windows, which do not persist or reload past sessions on their own.",
+    "tags": [
+      "session-resume"
+    ]
+  },
+  {
+    "id": "q2-d1-dp-002",
+    "domain": "agent-architecture",
+    "scenario": "developer-productivity",
+    "taskStatement": "1.7",
+    "difficulty": "medium",
+    "question": "A developer resumed a large session whose tool results were captured before a major dependency upgrade. The cached results no longer reflect the current build. They want trustworthy analysis now. What is the best approach?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Resume anyway and let the model reconcile the stale results with reality."
+      },
+      {
+        "id": "B",
+        "text": "Start fresh with a structured summary of the prior conclusions instead of resuming with stale tool results."
+      },
+      {
+        "id": "C",
+        "text": "Fork the stale session and merge the branches later."
+      },
+      {
+        "id": "D",
+        "text": "Expand the context window so both stale and current data coexist."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Starting fresh with a structured summary of conclusions beats resuming with stale tool results that no longer match the upgraded build. A risks the model trusting outdated data. C still carries the stale results forward. D keeps the obsolete data in context, inviting incorrect conclusions. Freshness of tool results is the deciding factor here.",
+    "tags": [
+      "stale-results",
+      "session-resume"
+    ]
+  },
+  {
+    "id": "q2-d1-dp-003",
+    "domain": "agent-architecture",
+    "scenario": "developer-productivity",
+    "taskStatement": "1.7",
+    "difficulty": "medium",
+    "question": "After an agent generated a module, the developer manually fixed two files. They resume the session and want the agent to re-analyze efficiently. What is the most effective instruction to give on resume?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Ask the agent to fork into two branches, one per changed file."
+      },
+      {
+        "id": "B",
+        "text": "Instruct the agent to re-read every file in the project to be safe."
+      },
+      {
+        "id": "C",
+        "text": "Tell the agent exactly which two files changed so it performs targeted re-analysis rather than re-scanning everything."
+      },
+      {
+        "id": "D",
+        "text": "Increase the context window so the agent can diff the whole repo itself."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "Informing a resumed session exactly which files changed enables targeted re-analysis, avoiding wasteful re-exploration. B re-reads everything, wasting time and tokens. A misuses forking, which is for divergent approaches. D bloats context and still makes the agent rediscover changes you already know about.",
+    "tags": [
+      "session-resume",
+      "targeted-reanalysis"
+    ]
+  },
+  {
+    "id": "q2-d1-dp-004",
+    "domain": "agent-architecture",
+    "scenario": "developer-productivity",
+    "taskStatement": "1.7",
+    "difficulty": "hard",
+    "question": "A team wants to evaluate two different test-coverage strategies — property-based testing vs example-based testing — both starting from the same completed code-analysis session, then compare results side by side. What is the most appropriate mechanism?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Run both strategies in one resumed session sequentially."
+      },
+      {
+        "id": "B",
+        "text": "Resume the baseline twice, overwriting it as each strategy progresses."
+      },
+      {
+        "id": "C",
+        "text": "Start two fresh sessions and re-run the code analysis in each."
+      },
+      {
+        "id": "D",
+        "text": "fork_session from the shared code-analysis baseline into two independent branches, one per testing strategy."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "fork_session branches a shared baseline into divergent approaches, ideal for comparing two testing strategies from an identical starting point. A entangles both strategies in one history. C discards the existing baseline and breaks comparability. B destroys the shared baseline by overwriting it, ruining the side-by-side comparison.",
+    "tags": [
+      "fork-session"
+    ]
+  },
+  {
+    "id": "q2-d1-dp-005",
+    "domain": "agent-architecture",
+    "scenario": "developer-productivity",
+    "taskStatement": "1.5",
+    "difficulty": "easy",
+    "question": "A developer's agent pulls issue data from three trackers via MCP: one returns priority as P0-P4, one as integers 1-5, and one as labels like 'urgent'/'low'. The model keeps misranking issues. What is the most reliable fix?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Use a PostToolUse hook to normalize all three priority encodings into one canonical scale before the model reads them."
+      },
+      {
+        "id": "B",
+        "text": "Explain all three priority schemes in the prompt and trust the model to reconcile them."
+      },
+      {
+        "id": "C",
+        "text": "Lower the temperature so the model ranks issues more consistently."
+      },
+      {
+        "id": "D",
+        "text": "Drop two of the trackers so only one priority scheme remains."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "A PostToolUse hook deterministically maps heterogeneous priority encodings into one canonical scale before the model sees them, eliminating misranking. B relies on probabilistic reconciliation that fails intermittently. C reduces variance but does not unify the schema. D removes data sources the developer needs rather than fixing normalization.",
+    "tags": [
+      "hooks",
+      "posttooluse",
+      "data-normalization"
+    ]
+  },
+  {
+    "id": "q2-d1-dp-006",
+    "domain": "agent-architecture",
+    "scenario": "developer-productivity",
+    "taskStatement": "1.6",
+    "difficulty": "medium",
+    "question": "A productivity agent runs a daily standup-prep flow with the same fixed stages every morning: pull yesterday's commits, summarize open PRs, then list blockers. The stages never vary. Which decomposition fits best?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Dynamic adaptive decomposition that re-plans the standup flow each morning."
+      },
+      {
+        "id": "B",
+        "text": "A fixed prompt-chaining pipeline running the three stages in order each day."
+      },
+      {
+        "id": "C",
+        "text": "A single prompt that produces the entire standup in one unstructured pass."
+      },
+      {
+        "id": "D",
+        "text": "A coordinator spawning new subagents to negotiate the stage order daily."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Fixed, repeatable multi-stage flows map onto prompt chaining: predictable stages run in a set order. A (dynamic) is for open-ended work, not a stable daily checklist. C loses the structured separation that keeps each stage reliable. D adds needless coordination overhead for a deterministic three-stage routine.",
+    "tags": [
+      "prompt-chaining",
+      "task-decomposition"
+    ]
+  },
+  {
+    "id": "q2-d1-dp-007",
+    "domain": "agent-architecture",
+    "scenario": "developer-productivity",
+    "taskStatement": "1.1",
+    "difficulty": "easy",
+    "question": "A developer tool's agent loop stops as soon as the assistant text mentions 'All set!', but the model sometimes says that before running the final formatting tool, leaving work unfinished. What is the correct loop-termination signal?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Stop after the second tool call no matter what."
+      },
+      {
+        "id": "B",
+        "text": "Keep parsing the text but require two confirmation phrases instead of one."
+      },
+      {
+        "id": "C",
+        "text": "Continue while stop_reason is tool_use; stop when stop_reason is end_turn."
+      },
+      {
+        "id": "D",
+        "text": "Have the model emit an END token and stop on its first appearance."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "Termination is governed by stop_reason: end_turn means finished, tool_use means keep executing tools. B still parses unreliable assistant text. A imposes an arbitrary cap that truncates legitimate steps. D relies on a token that can appear mid-reasoning. Only stop_reason is the deterministic API contract for completion.",
+    "tags": [
+      "agentic-loop",
+      "stop-reason",
+      "anti-pattern"
+    ]
+  },
+  {
+    "id": "q2-d1-dp-008",
+    "domain": "agent-architecture",
+    "scenario": "developer-productivity",
+    "taskStatement": "1.4",
+    "difficulty": "hard",
+    "question": "A deploy-helper agent must never run the deploy tool unless the test-suite tool has reported a pass in the same session. The system prompt requests this, but the agent occasionally deploys after only a partial test run. You need a hard guarantee. What is the right control?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Strengthen the prompt to forbid deploying before a full passing test run."
+      },
+      {
+        "id": "B",
+        "text": "Lower temperature so the agent follows the deploy policy more reliably."
+      },
+      {
+        "id": "C",
+        "text": "Add few-shot examples of the agent running tests before deploying."
+      },
+      {
+        "id": "D",
+        "text": "Add a programmatic prerequisite gate that blocks the deploy tool until run_tests has returned a full pass in the session."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "A required tool sequence (a full passing test run before deploy) needs a programmatic prerequisite gate for a deterministic guarantee. A and C are probabilistic prompt-based approaches that fail on edge cases like partial runs. B nudges behavior slightly but enforces nothing. Block the deploy tool until run_tests returns a verified full pass in the session.",
+    "tags": [
+      "prerequisite-gate",
+      "compliance",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d1-dp-009",
+    "domain": "agent-architecture",
+    "scenario": "developer-productivity",
+    "taskStatement": "1.6",
+    "difficulty": "hard",
+    "question": "A developer asks the agent to 'clean up tech debt across the whole monorepo.' The right cleanups and their order are not knowable until the agent surveys the code. What decomposition strategy is correct?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Dynamic adaptive decomposition: survey the repo, identify high-impact debt, and build a prioritized plan that adapts as it learns."
+      },
+      {
+        "id": "B",
+        "text": "A fixed sequential pipeline applying the same five cleanup steps to every package."
+      },
+      {
+        "id": "C",
+        "text": "One prompt asking the model to fix all tech debt at once."
+      },
+      {
+        "id": "D",
+        "text": "Prompt chaining with stages locked in before any code is read."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "Open-ended cleanup across an unknown codebase calls for dynamic decomposition: map the repo, identify high-impact debt areas, then form a prioritized plan that adapts as findings come in. B and D fix the plan prematurely and miss what actually matters most. C is underspecified and yields shallow, unprioritized changes that ignore relative impact.",
+    "tags": [
+      "dynamic-decomposition",
+      "task-decomposition"
+    ]
+  },
+  {
+    "id": "q2-d1-dp-010",
+    "domain": "agent-architecture",
+    "scenario": "developer-productivity",
+    "taskStatement": "1.3",
+    "difficulty": "medium",
+    "question": "A developer's coordinator agent tries to spawn a documentation subagent and a lint subagent in parallel, but nothing happens. Logs show the Task tool is not in the coordinator's permitted tools. What must change?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Increase the coordinator's max output tokens so the subagents fit."
+      },
+      {
+        "id": "B",
+        "text": "Add 'Task' to the coordinator's allowedTools so it can spawn subagents."
+      },
+      {
+        "id": "C",
+        "text": "Lower the subagents' temperature so they become spawnable."
+      },
+      {
+        "id": "D",
+        "text": "Attach a PostToolUse hook to enable parallel spawning."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Spawning subagents uses the Task tool, so the coordinator's allowedTools must include 'Task'. A addresses output length, not the ability to delegate. C confuses sampling parameters with spawning. D misattributes spawning to a hook; hooks normalize or intercept tool I/O, they do not enable the Task tool.",
+    "tags": [
+      "task-tool",
+      "allowed-tools",
+      "hub-and-spoke"
+    ]
+  },
+  {
+    "id": "q2-d1-dp-011",
+    "domain": "agent-architecture",
+    "scenario": "developer-productivity",
+    "taskStatement": "1.4",
+    "difficulty": "medium",
+    "question": "A developer asks the agent: 'My CI is flaky, the docs build is broken, and onboarding scripts fail on Windows.' The agent currently addresses only the first item and forgets the rest. What is the most effective handling?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Tell the developer to file three separate requests so each is handled cleanly."
+      },
+      {
+        "id": "B",
+        "text": "Raise the iteration cap so the agent eventually reaches all three issues."
+      },
+      {
+        "id": "C",
+        "text": "Decompose the request into three concerns, investigate each in parallel with shared repo context, then synthesize one response."
+      },
+      {
+        "id": "D",
+        "text": "Enlarge the context window so the agent remembers all three concerns."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "Multi-concern requests should be decomposed into distinct concerns, investigated in parallel with shared context, then synthesized into one reply. A offloads work onto the developer and fragments context. B and D treat the symptom (forgetting) without the decomposition that structurally prevents dropped concerns.",
+    "tags": [
+      "coordinator-decomposition",
+      "parallel-subagents",
+      "structured-context"
+    ]
+  },
+  {
+    "id": "q2-d1-dp-012",
+    "domain": "agent-architecture",
+    "scenario": "developer-productivity",
+    "taskStatement": "1.1",
+    "difficulty": "medium",
+    "question": "A developer-tool architect debates whether to script a rigid decision tree (if test fails → call fix_tool; if lint fails → call format_tool) or let the model choose tools in an agentic loop. Failures are diverse and often co-occur. What is the most effective design?",
+    "options": [
+      {
+        "id": "A",
+        "text": "A fixed decision tree mapping each failure type to one predetermined tool."
+      },
+      {
+        "id": "B",
+        "text": "Invoke every tool on every failure and let the model sort out the outputs."
+      },
+      {
+        "id": "C",
+        "text": "Disable tools and have the model print manual instructions for the developer."
+      },
+      {
+        "id": "D",
+        "text": "Model-driven tool selection within an agentic loop that adapts to the actual, often co-occurring failures and their tool results."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "For diverse, co-occurring failures, model-driven tool selection in an agentic loop adapts to the real situation, unlike a rigid decision tree that breaks on combinations it did not anticipate. A cannot handle co-occurrence or novelty. C removes automation value. B wastes calls and risks side effects, ignoring that tool choice should follow reasoning.",
+    "tags": [
+      "agentic-loop",
+      "anti-pattern"
+    ]
+  },
+  {
+    "id": "q2-d1-ci-001",
+    "domain": "agent-architecture",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "1.4",
+    "difficulty": "hard",
+    "question": "A release agent must not call the publish_release tool unless the security_scan tool has returned 'no critical findings.' The system prompt instructs this, yet a release once shipped with an unscanned artifact. Compliance demands this be impossible. What is the right control?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Add a programmatic prerequisite gate blocking publish_release until security_scan returns a clean result in the session."
+      },
+      {
+        "id": "B",
+        "text": "Add an emphatic prompt rule that scanning must precede publishing."
+      },
+      {
+        "id": "C",
+        "text": "Add few-shot examples of scanning before publishing."
+      },
+      {
+        "id": "D",
+        "text": "Lower temperature so the agent more reliably scans first."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "A mandatory tool sequence (clean scan before publish) requires a programmatic prerequisite gate for deterministic compliance. B and C remain probabilistic and have non-zero failure unacceptable for release security. D nudges behavior but guarantees nothing. Block publish_release until security_scan returns clean.",
+    "tags": [
+      "prerequisite-gate",
+      "compliance",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d1-ci-002",
+    "domain": "agent-architecture",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "1.5",
+    "difficulty": "easy",
+    "question": "A CI agent ingests results from three systems via MCP: build status as exit codes (0/1), test status as 'passed'/'failed' strings, and deploy status as HTTP codes (200/500). The model frequently misreads success vs failure. What is the most reliable fix?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Document each status convention in the prompt and trust the model to interpret them."
+      },
+      {
+        "id": "B",
+        "text": "Use a PostToolUse hook to normalize exit codes, strings, and HTTP codes into one pass/fail schema before the model sees them."
+      },
+      {
+        "id": "C",
+        "text": "Lower temperature so the model reads statuses more consistently."
+      },
+      {
+        "id": "D",
+        "text": "Have the agent ask each system to resend status in a unified format."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "A PostToolUse hook deterministically converts heterogeneous status encodings (exit codes, strings, HTTP codes) into one pass/fail schema before the model reasons over them. A relies on probabilistic interpretation that fails intermittently. C reduces variance but not the schema mismatch. D assumes the upstream systems can be changed, which is usually impractical.",
+    "tags": [
+      "hooks",
+      "posttooluse",
+      "data-normalization"
+    ]
+  },
+  {
+    "id": "q2-d1-ci-003",
+    "domain": "agent-architecture",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "1.5",
+    "difficulty": "hard",
+    "question": "Policy says the CI agent may never trigger a production rollback affecting more than 50% of traffic without an incident-commander approval. The agent has a rollback tool that takes a traffic percentage. You need a hard block. What is the most effective approach?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Add a system-prompt rule that large rollbacks need incident-commander approval."
+      },
+      {
+        "id": "B",
+        "text": "Lower the model temperature to make it more cautious about large rollbacks."
+      },
+      {
+        "id": "C",
+        "text": "Use a tool-call interception hook that blocks rollback calls above 50% traffic and redirects them to the approval flow."
+      },
+      {
+        "id": "D",
+        "text": "Provide few-shot examples of the agent seeking approval for big rollbacks."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "A tool-call interception hook deterministically blocks policy-violating rollback calls (>50% traffic) and redirects to the approval flow — a hard guarantee. A and D rely on probabilistic prompt compliance with non-zero failure. B reduces randomness but enforces nothing. Hooks provide the deterministic control the policy requires.",
+    "tags": [
+      "hooks",
+      "tool-interception",
+      "compliance",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d1-ci-004",
+    "domain": "agent-architecture",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "1.1",
+    "difficulty": "easy",
+    "question": "A CI agent calls a deploy_status tool and the API returns stop_reason tool_use. The pipeline orchestration must proceed correctly. What should happen next?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Stop and report the partial response to the pipeline because a tool was requested."
+      },
+      {
+        "id": "B",
+        "text": "Search the model's text for 'deployed' and stop if it appears."
+      },
+      {
+        "id": "C",
+        "text": "Abort the run after the first tool_use to prevent loops."
+      },
+      {
+        "id": "D",
+        "text": "Execute deploy_status, append its result to the message history, and re-invoke the model to continue reasoning."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "tool_use means run the tool, append the result to history, and loop back so the model reasons over the outcome. A halts the loop prematurely. C aborts legitimate multi-step work with an arbitrary rule. B parses natural-language text, an unreliable completion signal compared to the stop_reason contract.",
+    "tags": [
+      "agentic-loop",
+      "stop-reason",
+      "tool-result-handling"
+    ]
+  },
+  {
+    "id": "q2-d1-ci-005",
+    "domain": "agent-architecture",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "1.6",
+    "difficulty": "medium",
+    "question": "A release-readiness agent always runs the same audit each time: verify changelog, check version bump, confirm migration scripts, then validate rollback plan. The steps are identical for every release. What decomposition is most appropriate?",
+    "options": [
+      {
+        "id": "A",
+        "text": "A fixed prompt-chaining pipeline executing the four audit steps in order."
+      },
+      {
+        "id": "B",
+        "text": "Dynamic adaptive decomposition that decides each audit step from the last one's findings."
+      },
+      {
+        "id": "C",
+        "text": "A single prompt that performs the whole audit at once."
+      },
+      {
+        "id": "D",
+        "text": "A coordinator that renegotiates the audit steps for every release."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "A fixed, repeatable audit maps onto prompt chaining: identical stages run in a set order for predictable results. B (dynamic) suits open-ended work, not a stable checklist. C loses the structured separation that makes each step thorough and auditable. D adds coordination overhead for a deterministic four-step process.",
+    "tags": [
+      "prompt-chaining",
+      "task-decomposition"
+    ]
+  },
+  {
+    "id": "q2-d1-ci-006",
+    "domain": "agent-architecture",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "1.4",
+    "difficulty": "easy",
+    "question": "When a pipeline fails, an on-call engineer who did not watch the run needs to act fast. The CI agent should hand off the failure. What should it produce?",
+    "options": [
+      {
+        "id": "A",
+        "text": "The full raw pipeline log so the engineer can read every line themselves."
+      },
+      {
+        "id": "B",
+        "text": "A structured handoff summary with failing_stage, root_cause, affected_services, and recommended_action."
+      },
+      {
+        "id": "C",
+        "text": "A short note saying the pipeline failed and needs a look."
+      },
+      {
+        "id": "D",
+        "text": "A link to resume the agent session so the engineer drives the loop."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "A structured handoff summary (failing_stage, root_cause, affected_services, recommended_action) lets an engineer lacking the run context act immediately. A dumps unstructured logs to parse under pressure. C lacks actionable specifics. D shifts the diagnostic work back to the human instead of delivering a concise, actionable handoff.",
+    "tags": [
+      "structured-handoff",
+      "compliance"
+    ]
+  },
+  {
+    "id": "q2-d1-ci-007",
+    "domain": "agent-architecture",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "1.1",
+    "difficulty": "medium",
+    "question": "A CI agent's loop stops after a hard cap of three iterations, but complex multi-stage pipelines need more steps and finish prematurely, while one-step checks waste iterations. What is the principled correction?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Add a separate cap on total tokens as the primary stop."
+      },
+      {
+        "id": "B",
+        "text": "Raise the cap to six to cover the complex pipelines."
+      },
+      {
+        "id": "C",
+        "text": "Drive the loop off stop_reason — tool_use to continue, end_turn to stop — instead of using the iteration count as the primary stop."
+      },
+      {
+        "id": "D",
+        "text": "Parse the agent's final text for a 'pipeline complete' phrase."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "The primary stop must be stop_reason (continue on tool_use, stop on end_turn), not an arbitrary iteration cap that truncates complex pipelines and wastes turns on simple ones. B just relocates the arbitrary cap. A substitutes another arbitrary limit. D parses unreliable natural-language text. Caps are at best a safety backstop, not the primary stop signal.",
+    "tags": [
+      "agentic-loop",
+      "stop-reason",
+      "anti-pattern"
+    ]
+  },
+  {
+    "id": "q2-d1-ci-008",
+    "domain": "agent-architecture",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "1.7",
+    "difficulty": "medium",
+    "question": "An agent diagnosed a flaky pipeline in a named session, after which engineers changed three config files to attempt a fix. They resume the session to verify. What instruction makes re-analysis most efficient?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Increase the context window so the agent can scan all configs and find the changes."
+      },
+      {
+        "id": "B",
+        "text": "Have the agent re-explore the entire pipeline configuration from scratch."
+      },
+      {
+        "id": "C",
+        "text": "Fork the session into three branches to inspect each file separately."
+      },
+      {
+        "id": "D",
+        "text": "Tell the agent exactly which three config files changed so it re-analyzes just those rather than re-scanning the whole pipeline."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "Telling a resumed session exactly which files changed enables targeted re-analysis, avoiding redundant full re-exploration. B wastes effort re-scanning unchanged config. C misuses forking, which is for divergent approaches. A bloats context and makes the agent rediscover changes already known to the engineers.",
+    "tags": [
+      "session-resume",
+      "targeted-reanalysis"
+    ]
+  },
+  {
+    "id": "q2-d1-ci-009",
+    "domain": "agent-architecture",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "1.5",
+    "difficulty": "hard",
+    "question": "Across MCP tools, one returns build timestamps as Unix epoch milliseconds and another as ISO 8601 with timezone offsets. The agent miscomputes build durations and orders events wrongly. Where should the consistency be enforced?",
+    "options": [
+      {
+        "id": "A",
+        "text": "In a PostToolUse hook that normalizes both timestamp formats to a single canonical representation before the model sees them."
+      },
+      {
+        "id": "B",
+        "text": "In the prompt, by explaining both timestamp formats to the model."
+      },
+      {
+        "id": "C",
+        "text": "By lowering temperature so the model computes durations more consistently."
+      },
+      {
+        "id": "D",
+        "text": "By asking the model to convert timestamps itself on each comparison."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "A PostToolUse hook deterministically normalizes heterogeneous timestamps (epoch ms vs ISO 8601) to one canonical form before the model reasons, eliminating duration and ordering errors. B and D depend on probabilistic model conversion that fails intermittently. C reduces randomness but does not standardize the formats at the data layer.",
+    "tags": [
+      "hooks",
+      "posttooluse",
+      "data-normalization",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d1-ci-010",
+    "domain": "agent-architecture",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "1.3",
+    "difficulty": "medium",
+    "question": "A CI coordinator delegates 'verify the failing job' to a subagent but sends only the job name, omitting the failure logs and prior root-cause hypotheses it already gathered. The subagent re-derives everything slowly and inconsistently. What is the fix?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Let the subagent inherit the coordinator's session so it sees the logs automatically."
+      },
+      {
+        "id": "B",
+        "text": "Pass the failure logs and prior root-cause hypotheses directly in the subagent's prompt as complete context."
+      },
+      {
+        "id": "C",
+        "text": "Raise the subagent's iteration cap so it can rediscover the logs."
+      },
+      {
+        "id": "D",
+        "text": "Increase the subagent's context window so it can pull the coordinator's data."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Subagents do not inherit parent context, so the coordinator must pass complete prior findings (failure logs, hypotheses) directly in the prompt. A assumes inheritance that does not exist. C wastes effort rediscovering known data and risks inconsistency. D conflates window size with context sharing between agents.",
+    "tags": [
+      "subagent-isolation",
+      "structured-context"
+    ]
+  },
+  {
+    "id": "q2-d1-ci-011",
+    "domain": "agent-architecture",
+    "scenario": "ci-cd-integration",
+    "taskStatement": "1.2",
+    "difficulty": "medium",
+    "question": "A CI coordinator synthesizes a post-incident report across subagents (build, network, database). It notices the report never addresses the observed cache-layer errors even though that subtopic was relevant. What should the coordinator do?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Publish the report and add a footnote that cache analysis was out of scope."
+      },
+      {
+        "id": "B",
+        "text": "Ask the database subagent to speculate about the cache errors to fill the gap."
+      },
+      {
+        "id": "C",
+        "text": "Detect the coverage gap, re-delegate a targeted cache-layer investigation, then re-synthesize until coverage is sufficient."
+      },
+      {
+        "id": "D",
+        "text": "Add more subagents to future unrelated incidents to prevent recurrence."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "Iterative refinement is the coordinator's responsibility: detect coverage gaps, re-delegate a targeted query (cache layer), and re-synthesize until coverage is sufficient. A ships an incomplete post-incident report. B invites fabricated analysis from an agent outside its scope. D does nothing for this incident's actual gap.",
+    "tags": [
+      "iterative-refinement",
+      "coordinator-decomposition",
+      "hub-and-spoke"
+    ]
+  },
+  {
+    "id": "q2-d1-sde-001",
+    "domain": "agent-architecture",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "1.5",
+    "difficulty": "medium",
+    "question": "An extraction agent pulls records from three vendor APIs via MCP: dates arrive as MM/DD/YYYY, DD-MM-YYYY, and Unix epoch. The model frequently extracts wrong dates into the output schema. What is the most reliable remedy?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Describe each vendor's date format in the prompt and trust the model to parse them."
+      },
+      {
+        "id": "B",
+        "text": "Extract dates as raw strings and let downstream systems sort out the formats."
+      },
+      {
+        "id": "C",
+        "text": "Lower temperature so the model parses the dates more consistently."
+      },
+      {
+        "id": "D",
+        "text": "Use a PostToolUse hook to normalize all incoming dates into one canonical format before the model reads them."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "A PostToolUse hook deterministically normalizes heterogeneous date formats into one canonical form before extraction, removing the parsing burden from the model. A relies on probabilistic parsing that fails intermittently, especially for ambiguous MM/DD vs DD/MM. C reduces variance but not the format mismatch. B defers the problem and risks corrupt downstream data.",
+    "tags": [
+      "hooks",
+      "posttooluse",
+      "data-normalization",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d1-sde-002",
+    "domain": "agent-architecture",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "1.3",
+    "difficulty": "medium",
+    "question": "An extraction system outputs structured records but downstream auditors cannot trace which source document and page each field came from. The subagents currently fold provenance into free-text notes. What enables reliable attribution?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Have subagents return structured data that separates extracted content from metadata like document name and page number."
+      },
+      {
+        "id": "B",
+        "text": "Ask the model to reconstruct likely source pages for each field afterward."
+      },
+      {
+        "id": "C",
+        "text": "Increase the context window so all source documents stay loaded."
+      },
+      {
+        "id": "D",
+        "text": "Add a prompt rule that the model should mention sources in its notes."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "Reliable attribution requires structured data separating extracted content from metadata (document name, page number), tying each field to its provenance by construction. B invites fabricated citations. C does not preserve per-field provenance. D depends on probabilistic free-text mentions that lose precise field-to-source linkage.",
+    "tags": [
+      "structured-context",
+      "agent-definition"
+    ]
+  },
+  {
+    "id": "q2-d1-sde-003",
+    "domain": "agent-architecture",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "1.6",
+    "difficulty": "medium",
+    "question": "An extraction pipeline always runs the same fixed stages for every invoice: OCR the document, extract line items, then validate totals against the stated sum. The stages never change. Which decomposition fits best?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Dynamic adaptive decomposition that re-plans stages for each invoice based on findings."
+      },
+      {
+        "id": "B",
+        "text": "A fixed prompt-chaining pipeline: OCR, then line-item extraction, then total validation."
+      },
+      {
+        "id": "C",
+        "text": "A single prompt doing OCR, extraction, and validation all at once."
+      },
+      {
+        "id": "D",
+        "text": "A coordinator spawning subagents that renegotiate stage order per invoice."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Fixed, repeatable extraction maps onto prompt chaining: predictable stages in a set order. A (dynamic) is for open-ended investigation, not a stable per-invoice flow. C collapses distinct stages and loses the validation separation that catches errors. D adds coordination overhead for a deterministic three-stage process.",
+    "tags": [
+      "prompt-chaining",
+      "task-decomposition"
+    ]
+  },
+  {
+    "id": "q2-d1-sde-004",
+    "domain": "agent-architecture",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "1.1",
+    "difficulty": "easy",
+    "question": "An extraction agent calls a fetch_document tool and the API returns stop_reason tool_use. The orchestration must continue correctly. What is the right next action?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Return the model's partial output because it requested a tool."
+      },
+      {
+        "id": "B",
+        "text": "Stop after this first tool call to avoid extra document fetches."
+      },
+      {
+        "id": "C",
+        "text": "Execute fetch_document, append its result to the conversation history, and call the model again to extract from it."
+      },
+      {
+        "id": "D",
+        "text": "Scan the model text for 'extraction complete' and stop if present."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "tool_use means execute the tool, append the result to history, and re-invoke so the model can extract from the fetched content. A stops the loop prematurely. B imposes an arbitrary cap that prevents multi-document extraction. D parses natural-language text, an unreliable signal versus the deterministic stop_reason contract.",
+    "tags": [
+      "agentic-loop",
+      "stop-reason",
+      "tool-result-handling"
+    ]
+  },
+  {
+    "id": "q2-d1-sde-005",
+    "domain": "agent-architecture",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "1.5",
+    "difficulty": "hard",
+    "question": "Compliance forbids the extraction agent from writing any record flagged as containing PII to the unrestricted output store; such records must go to a restricted vault instead. The prompt says so, but PII records occasionally land in the open store. What guarantees correct routing?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Strengthen the prompt to always route PII records to the vault."
+      },
+      {
+        "id": "B",
+        "text": "Add few-shot examples of correct PII routing."
+      },
+      {
+        "id": "C",
+        "text": "Lower temperature so the model routes PII more reliably."
+      },
+      {
+        "id": "D",
+        "text": "Use a tool-call interception hook that blocks writes of PII-flagged records to the open store and redirects them to the restricted vault."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "A tool-call interception hook deterministically blocks policy-violating writes (PII to the open store) and redirects them to the vault — a hard guarantee. A and B rely on probabilistic prompt compliance with non-zero failure, unacceptable for PII handling. C reduces randomness but enforces nothing. Hooks provide the deterministic routing compliance demands.",
+    "tags": [
+      "hooks",
+      "tool-interception",
+      "compliance",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d1-sde-006",
+    "domain": "agent-architecture",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "1.2",
+    "difficulty": "hard",
+    "question": "A coordinator extracts fields from a 200-page contract via subagents for parties, obligations, and termination clauses. After synthesis, the indemnification section is entirely absent though it was clearly present. The subagents handled their assigned sections correctly. What should the coordinator do?",
+    "options": [
+      {
+        "id": "A",
+        "text": "Detect the coverage gap, re-delegate a targeted indemnification extraction, then re-synthesize until coverage is sufficient."
+      },
+      {
+        "id": "B",
+        "text": "Return the partial extraction and label indemnification as not requested."
+      },
+      {
+        "id": "C",
+        "text": "Blame the parties subagent and broaden its prompt."
+      },
+      {
+        "id": "D",
+        "text": "Have a subagent invent plausible indemnification terms to complete the schema."
+      }
+    ],
+    "correctAnswer": "A",
+    "explanation": "Iterative refinement: the coordinator detects the coverage gap (missing indemnification), re-delegates a targeted extraction, and re-synthesizes until coverage is sufficient. B ships an incomplete extraction. C misblames a subagent that worked within its assigned scope. D fabricates contractual terms, which is unacceptable. The coordinator owns gap detection and re-delegation.",
+    "tags": [
+      "iterative-refinement",
+      "coordinator-decomposition",
+      "hub-and-spoke"
+    ]
+  },
+  {
+    "id": "q2-d1-sde-007",
+    "domain": "agent-architecture",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "1.2",
+    "difficulty": "medium",
+    "question": "An extraction system over a research-paper corpus consistently returns methods and results but omits limitations and ethics statements. The coordinator's log shows it only decomposed the task into 'extract methods' and 'extract results.' Where is the root cause?",
+    "options": [
+      {
+        "id": "A",
+        "text": "The extraction subagents, for not reading the limitations sections."
+      },
+      {
+        "id": "B",
+        "text": "The coordinator's decomposition is too narrow, assigning only methods and results and omitting limitations and ethics."
+      },
+      {
+        "id": "C",
+        "text": "The OCR tool, for skipping the end of each paper."
+      },
+      {
+        "id": "D",
+        "text": "The synthesis step, for not appending the missing sections."
+      }
+    ],
+    "correctAnswer": "B",
+    "explanation": "Narrow decomposition causes incomplete coverage, and the log shows the coordinator assigned only methods and results, omitting limitations and ethics. The subagents executed their assigned scope correctly. A blames subagents for staying in scope; C and D blame components working as designed. The coordinator owns decomposition breadth.",
+    "tags": [
+      "coordinator-decomposition",
+      "hub-and-spoke",
+      "root-not-coat"
+    ]
+  },
+  {
+    "id": "q2-d1-sde-008",
+    "domain": "agent-architecture",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "1.3",
+    "difficulty": "easy",
+    "question": "You want a 'table-extractor' subagent restricted to a single parse_table tool, with a focused system prompt and a description telling the coordinator when to invoke it. What artifact captures this?",
+    "options": [
+      {
+        "id": "A",
+        "text": "A few-shot example in the coordinator prompt showing table extraction."
+      },
+      {
+        "id": "B",
+        "text": "A PostToolUse hook limiting the subagent to the parse_table tool."
+      },
+      {
+        "id": "C",
+        "text": "An AgentDefinition specifying the description, system prompt, and the restricted tool set."
+      },
+      {
+        "id": "D",
+        "text": "A dedicated larger context window assigned to the extractor."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "An AgentDefinition captures a subagent's description, system prompt, and tool restrictions together. B describes hooks, which normalize or intercept tool I/O rather than declaring an agent's identity and permitted tools. A neither restricts tools nor formally defines the agent. D is unrelated to defining or restricting a subagent.",
+    "tags": [
+      "agent-definition",
+      "allowed-tools"
+    ]
+  },
+  {
+    "id": "q2-d1-sde-009",
+    "domain": "agent-architecture",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "1.3",
+    "difficulty": "easy",
+    "question": "A coordinator delegates 'extract the totals' to a subagent, assuming it knows the currency conventions and rounding rules established earlier in the conversation. The subagent returns inconsistent totals. What is the correct design principle?",
+    "options": [
+      {
+        "id": "A",
+        "text": "The subagent inherits the coordinator's conversation, so just reword the instruction."
+      },
+      {
+        "id": "B",
+        "text": "Have the subagent ask the user to restate the currency rules."
+      },
+      {
+        "id": "C",
+        "text": "Raise the subagent's token limit so it can output more digits."
+      },
+      {
+        "id": "D",
+        "text": "Subagents do not inherit parent context; pass the currency conventions and rounding rules directly in the subagent's prompt."
+      }
+    ],
+    "correctAnswer": "D",
+    "explanation": "Subagents are context-isolated and do not inherit the coordinator's conversation; the coordinator must pass the relevant conventions and rules directly in the prompt. A assumes inheritance that does not exist. C addresses output length, not the missing rules. B adds user round-trips to recover context the coordinator already holds.",
+    "tags": [
+      "subagent-isolation",
+      "structured-context"
+    ]
+  },
+  {
+    "id": "q2-d1-sde-010",
+    "domain": "agent-architecture",
+    "scenario": "structured-data-extraction",
+    "taskStatement": "1.6",
+    "difficulty": "hard",
+    "question": "An agent is told 'extract whatever structured insights matter from this messy, unlabeled dataset of mixed documents.' The relevant fields and structure are unknown until the agent inspects the data. What decomposition strategy is correct?",
+    "options": [
+      {
+        "id": "A",
+        "text": "A fixed pipeline that extracts a predetermined fixed schema from every document."
+      },
+      {
+        "id": "B",
+        "text": "One prompt that extracts everything from all documents at once."
+      },
+      {
+        "id": "C",
+        "text": "Dynamic adaptive decomposition: survey the documents, discover what structures exist, and form an extraction plan that adapts to findings."
+      },
+      {
+        "id": "D",
+        "text": "Prompt chaining with stages fixed before any document is examined."
+      }
+    ],
+    "correctAnswer": "C",
+    "explanation": "An open-ended task over messy, unlabeled data calls for dynamic adaptive decomposition: inspect the documents, discover the structures present, then form an extraction plan that adapts to intermediate findings. A and D fix the schema or stages prematurely, missing fields they did not anticipate. B is underspecified and yields shallow, unreliable extraction.",
+    "tags": [
+      "dynamic-decomposition",
+      "task-decomposition"
+    ]
+  }
+]
